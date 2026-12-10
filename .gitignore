@@ -1,0 +1,10 @@
+# Bu repo HERKESE AÇIK yayınlanacak.
+# Sadece aşağıda "!" ile açıkça izin verilen dosyalar yüklenir.
+# Notlar, brief, write-up notları, promptlar ve ham görseller bilgisayarda kalır.
+/*
+!/.gitignore
+!/index.html
+!/sort/
+!/tools/
+/sort/art/raw/
+.DS_Store
