@@ -257,6 +257,9 @@
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 3);
     W = window.innerWidth; H = window.innerHeight;
+    // iPhone ana ekran uygulaması: saydam durum çubuğunda innerHeight üstteki çubuk kadar kısa geliyor,
+    // altta boş şerit kalıyordu. Dikey ekranda tam ekran yüksekliğini kullan.
+    if (navigator.standalone && Math.abs(screen.width - W) < 2 && screen.height > H) H = screen.height;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     cv.style.width = W + "px"; cv.style.height = H + "px";
     readSafe();
