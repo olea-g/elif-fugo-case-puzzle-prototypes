@@ -235,7 +235,7 @@
   // ---------- Ekran ----------
   const cv = document.getElementById("c");
   const ctx = cv.getContext("2d");
-  let W = 0, H = 0, DPR = 1;
+  let W = 0, H = 0, DPR = 1, VIEWDBG = [];
   let SAFE = { t: 0, b: 0 };
   let G = {};
 
@@ -256,10 +256,20 @@
 
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 3);
-    W = window.innerWidth; H = window.innerHeight;
-    // iPhone ana ekran uygulaması: saydam durum çubuğunda innerHeight üstteki çubuk kadar kısa geliyor,
-    // altta boş şerit kalıyordu. Dikey ekranda tam ekran yüksekliğini kullan.
-    if (navigator.standalone && Math.abs(screen.width - W) < 2 && screen.height > H) H = screen.height;
+    const vv = window.visualViewport, de = document.documentElement;
+    W = window.innerWidth;
+    H = Math.max(window.innerHeight, de.clientHeight || 0, vv ? Math.round(vv.height) : 0);
+    // iPhone ana ekran uygulaması: saydam durum çubuğunda tarayıcı yüksekliği üstteki çubuk kadar kısa
+    // bildirebiliyor, altta boş şerit kalıyordu. Uygulama olarak açıldıysa ve dikeyse tam ekran yüksekliğini kullan.
+    const asApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
+    // Not: "screen" adı oyunda ekran durumunu tutuyor; cihaz ekranı için window.screen kullanılmalı.
+    const dev = window.screen;
+    if (asApp && Math.abs(dev.width - W) < 2 && dev.height > H) H = dev.height;
+    // GEÇİCİ: telefondaki ölçüleri görmek için (Profil sayfasının altında). Sorun çözülünce silinecek.
+    VIEWDBG = [
+      `in ${window.innerWidth}x${window.innerHeight}  doc ${de.clientWidth}x${de.clientHeight}  vv ${vv ? Math.round(vv.width) + "x" + Math.round(vv.height) + " s" + vv.scale : "-"}`,
+      `scr ${dev.width}x${dev.height}  dpr ${window.devicePixelRatio}  app ${asApp ? 1 : 0}/${navigator.standalone}  H ${H}`,
+    ];
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     cv.style.width = W + "px"; cv.style.height = H + "px";
     readSafe();
@@ -1748,12 +1758,18 @@
     const done = Object.keys(progress.done).length;
     const stat = (x, label, value, icon) => {
       text(label, x, y + 40, 17, UI.cream);
-      if (icon) drawCoin(x - 40, y + 100, 18);
-      text(String(value), icon ? x + 10 : x, y + 100, 40, UI.goldLight);
+      if (!icon) { text(String(value), x, y + 100, 40, UI.goldLight); return; }
+      // Altın simgesi + sayı birlikte ortalanır; sayı uzadıkça simge sola kayar, üst üste binmez.
+      ctx.font = `400 40px ${FONT}`;
+      const tw = ctx.measureText(String(value)).width, r = 18, gap = 8, total = r * 2 + gap + tw;
+      drawCoin(x - total / 2 + r, y + 100, r);
+      text(String(value), x - total / 2 + r * 2 + gap + tw / 2, y + 100, 40, UI.goldLight);
     };
     stat(-105, T("levelsDone"), done);
     stat(105, T("coins"), progress.coins || 0, true);
     ctx.restore();
+    // GEÇİCİ ölçü satırları (telefon sorunu için)
+    VIEWDBG.forEach((line, i) => text(line, W / 2, H - SAFE.b - 70 + i * 20, 12, "#ffffff"));
   }
   // Oyun içi küçük pencere (oyunu durdurur): anahtarlar + Ana Ekran
   function drawSettingsPopup() {
@@ -2121,6 +2137,9 @@
 
   // ---------- Başlat ----------
   window.addEventListener("resize", resize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
+  // iPhone ana ekran uygulamasında ekran ölçüsü açılıştan biraz sonra oturuyor: kısa süre sonra tekrar ölç.
+  setTimeout(resize, 300); setTimeout(resize, 1200);
   resize();
   startLevel(levelIdx);
   screen = qLevel ? "game" : "loading";
