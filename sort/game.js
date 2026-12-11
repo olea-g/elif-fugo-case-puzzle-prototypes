@@ -259,12 +259,11 @@
     const vv = window.visualViewport, de = document.documentElement;
     W = window.innerWidth;
     H = Math.max(window.innerHeight, de.clientHeight || 0, vv ? Math.round(vv.height) : 0);
-    // iPhone ana ekran uygulaması: saydam durum çubuğunda tarayıcı yüksekliği üstteki çubuk kadar kısa
-    // bildirebiliyor, altta boş şerit kalıyordu. Uygulama olarak açıldıysa ve dikeyse tam ekran yüksekliğini kullan.
-    const asApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
-    // Not: "screen" adı oyunda ekran durumunu tutuyor; cihaz ekranı için window.screen kullanılmalı.
+    // Not: iPhone ana ekran uygulamasında saydam durum çubuğu ayarı sayfayı üst çubuk kadar kısaltıp altta boş şerit
+    // bırakıyordu ve bu boşluğa çizim yapılamıyor; bu yüzden durum çubuğu düz siyah (index.html). Yükseklik = görünen alan.
+    // "screen" adı oyunda ekran durumunu tutuyor; cihaz ekranı için window.screen kullanılmalı.
+    const asApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
     const dev = window.screen;
-    if (asApp && Math.abs(dev.width - W) < 2 && dev.height > H) H = dev.height;
     // GEÇİCİ: telefondaki ölçüleri görmek için (Profil sayfasının altında). Sorun çözülünce silinecek.
     VIEWDBG = [
       `in ${window.innerWidth}x${window.innerHeight}  doc ${de.clientWidth}x${de.clientHeight}  vv ${vv ? Math.round(vv.width) + "x" + Math.round(vv.height) + " s" + vv.scale : "-"}`,
