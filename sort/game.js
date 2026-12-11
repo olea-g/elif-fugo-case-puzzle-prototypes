@@ -254,7 +254,9 @@
     SAFE = { t: parseFloat(s.paddingTop) || 0, b: parseFloat(s.paddingBottom) || 0 };
   }
 
+  let resizeCount = 0;
   function resize() {
+    resizeCount++;
     DPR = Math.min(window.devicePixelRatio || 1, 3);
     const vv = window.visualViewport, de = document.documentElement;
     W = window.innerWidth;
@@ -1768,7 +1770,8 @@
     stat(105, T("coins"), progress.coins || 0, true);
     ctx.restore();
     // GEÇİCİ ölçü satırları (telefon sorunu için)
-    VIEWDBG.forEach((line, i) => text(line, W / 2, H - SAFE.b - 70 + i * 20, 12, "#ffffff"));
+    const dbg = VIEWDBG.concat([`cv ${cv.width}x${cv.height}  css ${cv.clientWidth}x${cv.clientHeight}  n${resizeCount}  t${ctx.getTransform().a}`]);
+    dbg.forEach((line, i) => text(line, W / 2, H - SAFE.b - 80 + i * 20, 12, "#ffffff"));
   }
   // Oyun içi küçük pencere (oyunu durdurur): anahtarlar + Ana Ekran
   function drawSettingsPopup() {
@@ -2124,6 +2127,19 @@
   if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
   // iPhone ana ekran uygulamasında ekran ölçüsü açılıştan biraz sonra oturuyor: kısa süre sonra tekrar ölç.
   setTimeout(resize, 300); setTimeout(resize, 1200);
+  // iPhone ana ekran uygulaması arka plandan dönünce ya da piksel oranı değişince "resize" gelmeyebiliyor;
+  // çizim alanı düşük çözünürlükte kalırsa her şey bulanık görünür. Bu durumlarda alanı yeniden kur.
+  // iPhone bazen canvas katmanını düşük çözünürlükte bırakıyor (video sonrası, uygulamaya geri dönünce):
+  // katmanı gizleyip göstermek iPhone'u onu yeniden kurmaya zorluyor.
+  function refreshLayer() { cv.style.display = "none"; void cv.offsetHeight; cv.style.display = "block"; resize(); }
+  window.addEventListener("pageshow", refreshLayer);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshLayer(); setTimeout(refreshLayer, 400); } });
+  setTimeout(refreshLayer, 1500);
+  setInterval(() => {
+    const d = Math.min(window.devicePixelRatio || 1, 3), vv = window.visualViewport;
+    const h = Math.max(window.innerHeight, document.documentElement.clientHeight || 0, vv ? Math.round(vv.height) : 0);
+    if (cv.width !== Math.round(window.innerWidth * d) || cv.height !== Math.round(h * d) || cv.clientWidth !== window.innerWidth) resize();
+  }, 1000);
   resize();
   startLevel(levelIdx);
   screen = qLevel ? "game" : "loading";

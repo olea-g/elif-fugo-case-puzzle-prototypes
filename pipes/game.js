@@ -242,7 +242,9 @@
     SAFE = { t: parseFloat(s.paddingTop) || 0, b: parseFloat(s.paddingBottom) || 0 };
   }
 
+  let resizeCount = 0;
   function resize() {
+    resizeCount++;
     DPR = Math.min(window.devicePixelRatio || 1, 3);
     const vv = window.visualViewport, de = document.documentElement;
     W = window.innerWidth;
@@ -1221,7 +1223,8 @@
     stat(105, T("coins"), progress.coins || 0, true);
     ctx.restore();
     // GEÇİCİ ölçü satırları (telefon sorunu için)
-    VIEWDBG.forEach((line, i) => text(line, W / 2, H - SAFE.b - 70 + i * 20, 12, "#ffffff"));
+    const dbg = VIEWDBG.concat([`cv ${cv.width}x${cv.height}  css ${cv.clientWidth}x${cv.clientHeight}  n${resizeCount}  t${ctx.getTransform().a}`]);
+    dbg.forEach((line, i) => text(line, W / 2, H - SAFE.b - 80 + i * 20, 12, "#ffffff"));
   }
   // Oyun içi küçük pencere (oyunu durdurur): anahtarlar + Ana Ekran
   function drawSettingsPopup() {
@@ -1442,10 +1445,16 @@
   const loading = { t: 0, shown: 0 };
   // Giriş videosu (Midjourney, 5 sn): sessiz ve satır içi oynar, yüklenene kadar aynı karenin resmi görünür.
   // Telefon videoyu engellerse (ör. düşük güç modu) resim kalır.
+  // ÖNEMLİ: iPhone'da videoyu oyunun çizim alanına (canvas) çizmek, video bittikten sonra da bütün oyunu
+  // bulanıklaştırıyordu. Bu yüzden video ayrı bir öğe olarak canvas'ın ARKASINDA oynar; canvas o sırada saydam
+  // bırakılır, üstüne sadece oyunun adı ve yükleme çubuğu çizilir.
   const splashVid = document.createElement("video");
   if (!qLevel) { // ?level= ile doğrudan bölüme girilince giriş ekranı yok
     Object.assign(splashVid, { muted: true, loop: true, playsInline: true, preload: "auto", src: "art/splash.mp4" });
     splashVid.setAttribute("muted", ""); splashVid.setAttribute("playsinline", "");
+    Object.assign(splashVid.style, { position: "fixed", inset: "0", width: "100%", height: "100%", objectFit: "cover", zIndex: "0", pointerEvents: "none" });
+    cv.style.zIndex = "1";
+    document.body.insertBefore(splashVid, cv);
     splashVid.play().catch(() => {});
   }
   const vidOn = () => splashVid.readyState >= 2 && !splashVid.paused && splashVid.currentTime > 0;
@@ -1456,10 +1465,11 @@
     // en az ~2 sn göster; video oynuyorsa biraz daha (en fazla ~4 sn), sincap koşusunu görsün
     const minT = vidOn() ? 4 : 2.2;
     loading.shown += (Math.min(real, loading.t / minT) - loading.shown) * Math.min(1, dt * 6);
-    if (vidOn() || ART.splash) { // Midjourney giriş videosu, yoksa görseli
-      const im = vidOn() ? splashVid : ART.splash;
-      const iw = im.videoWidth || im.width, ih = im.videoHeight || im.height, sc = Math.max(W / iw, H / ih);
-      ctx.drawImage(im, (W - iw * sc) / 2, (H - ih * sc) / 2, iw * sc, ih * sc);
+    if (vidOn()) { // video canvas'ın arkasında oynuyor: canvas'ı saydam bırak
+      ctx.clearRect(0, 0, W, H);
+    } else if (ART.splash) { // video henüz başlamadıysa aynı karenin resmi
+      const im = ART.splash, sc = Math.max(W / im.width, H / im.height);
+      ctx.drawImage(im, (W - im.width * sc) / 2, (H - im.height * sc) / 2, im.width * sc, im.height * sc);
     } else { // giriş görseli daha inmediyse düz koyu zemin: kodla çizilmiş geçici çizimler görünmesin
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1f4f2c"); g.addColorStop(1, "#0c2414");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -1477,7 +1487,8 @@
     text(T("loading"), bx, by + 30, 15, "#ffffff");
     if (real >= 1 && loading.shown > 0.985) {
       screen = "home"; homeT = 0;
-      splashVid.pause(); splashVid.removeAttribute("src"); splashVid.load(); // belleği boşalt
+      splashVid.pause(); splashVid.removeAttribute("src"); splashVid.load(); splashVid.remove(); // belleği boşalt
+      refreshLayer(); setTimeout(refreshLayer, 300); // video sonrası iPhone canvas'ı bulanık bırakıyordu
     }
   }
 
@@ -1569,6 +1580,19 @@
   if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
   // iPhone ana ekran uygulamasında ekran ölçüsü açılıştan biraz sonra oturuyor: kısa süre sonra tekrar ölç.
   setTimeout(resize, 300); setTimeout(resize, 1200);
+  // iPhone ana ekran uygulaması arka plandan dönünce ya da piksel oranı değişince "resize" gelmeyebiliyor;
+  // çizim alanı düşük çözünürlükte kalırsa her şey bulanık görünür. Bu durumlarda alanı yeniden kur.
+  // iPhone bazen canvas katmanını düşük çözünürlükte bırakıyor (video sonrası, uygulamaya geri dönünce):
+  // katmanı gizleyip göstermek iPhone'u onu yeniden kurmaya zorluyor.
+  function refreshLayer() { cv.style.display = "none"; void cv.offsetHeight; cv.style.display = "block"; resize(); }
+  window.addEventListener("pageshow", refreshLayer);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshLayer(); setTimeout(refreshLayer, 400); } });
+  setTimeout(refreshLayer, 1500);
+  setInterval(() => {
+    const d = Math.min(window.devicePixelRatio || 1, 3), vv = window.visualViewport;
+    const h = Math.max(window.innerHeight, document.documentElement.clientHeight || 0, vv ? Math.round(vv.height) : 0);
+    if (cv.width !== Math.round(window.innerWidth * d) || cv.height !== Math.round(h * d) || cv.clientWidth !== window.innerWidth) resize();
+  }, 1000);
   resize();
   startLevel(levelIdx);
   screen = qLevel ? "game" : "loading";
