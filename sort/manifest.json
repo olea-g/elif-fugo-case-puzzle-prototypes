@@ -1,0 +1,22 @@
+{
+  "name": "Potion Sort",
+  "short_name": "Potion Sort",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#151a3e",
+  "theme_color": "#151a3e",
+  "icons": [
+    {
+      "src": "art/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "art/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
