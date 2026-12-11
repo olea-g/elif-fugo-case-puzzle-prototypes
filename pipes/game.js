@@ -1460,19 +1460,9 @@
       const im = vidOn() ? splashVid : ART.splash;
       const iw = im.videoWidth || im.width, ih = im.videoHeight || im.height, sc = Math.max(W / iw, H / ih);
       ctx.drawImage(im, (W - iw * sc) / 2, (H - ih * sc) / 2, iw * sc, ih * sc);
-    } else { // yer tutucu: ana ekran arka planı + koşan sincap + uçuşan altınlar
-      drawBackground(true);
-      ctx.fillStyle = "rgba(5,20,12,0.35)"; ctx.fillRect(0, 0, W, H);
-      const cx = G.gx + G.gw / 2, gy = H * 0.68;
-      for (let k = 0; k < 10; k++) {
-        const ph = (loading.t * 0.6 + k / 10) % 1, a = k * 2.4;
-        const x = cx + Math.cos(a) * G.gw * 0.35 * ph, y = gy - G.gw * 0.2 - ph * H * 0.25 + Math.sin(a) * 30;
-        ctx.globalAlpha = 1 - ph; ctx.save(); ctx.translate(x, y); ctx.scale(Math.abs(Math.cos(loading.t * 4 + k)) * 0.8 + 0.2, 1); drawCoin(0, 0, 10 + (k % 3) * 3); ctx.restore(); ctx.globalAlpha = 1;
-      }
-      const bob = -Math.abs(Math.sin(loading.t * 8)) * 14;
-      hero.dir = 1; // sağa koşuyor
-      drawHeroAt(cx, gy + bob, Math.min(G.gw * 0.55, H * 0.3), "run");
-      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(cx, gy + 6, G.gw * 0.18, 10, 0, 0, Math.PI * 2); ctx.fill();
+    } else { // giriş görseli daha inmediyse düz koyu zemin: kodla çizilmiş geçici çizimler görünmesin
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1f4f2c"); g.addColorStop(1, "#0c2414");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
     // oyunun adı (logo yerine)
     const ty = G.top + H * 0.16, pulse = 1 + Math.sin(loading.t * 2) * 0.02;

@@ -2011,24 +2011,9 @@
     if (ART.splash) { // Midjourney giriş görseli
       const im = ART.splash, sc = Math.max(W / im.width, H / im.height);
       ctx.drawImage(im, (W - im.width * sc) / 2, (H - im.height * sc) / 2, im.width * sc, im.height * sc);
-    } else { // yer tutucu: ana ekran arka planı + sevinen büyücü + yükselen iksir baloncukları
-      drawBackground(true);
-      ctx.fillStyle = "rgba(12,4,30,0.35)"; ctx.fillRect(0, 0, W, H);
-      const cx = G.gx + G.gw / 2, gy = H * 0.74;
-      for (let k = 0; k < 14; k++) {
-        const ph = (loading.t * 0.35 + k / 14) % 1, a = k * 2.1;
-        const x = cx + Math.sin(a + ph * 4) * G.gw * 0.38, y = gy - ph * H * 0.55;
-        ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
-        const r = 6 + (k % 3) * 4, c = SPLASH_COLORS[k % SPLASH_COLORS.length];
-        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, c); g.addColorStop(1, c + "00");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-      const wz = ART.wizard_happy_full || ART.wizard_full;
-      if (wz) {
-        const wh = Math.min(H * 0.48, G.gw * 1.1), ww = (wz.width / wz.height) * wh, bob = Math.sin(loading.t * 2.4) * 6;
-        ctx.drawImage(wz, cx - ww / 2, gy - wh + bob, ww, wh);
-      }
+    } else { // giriş görseli daha inmediyse düz koyu zemin: geçici çizimler görünmesin
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#2a1650"); g.addColorStop(1, "#120a2a");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
     // oyunun adı (logo yerine)
     const ty = G.top + H * 0.16, pulse = 1 + Math.sin(loading.t * 2) * 0.02;
