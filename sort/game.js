@@ -8,8 +8,8 @@
 
   // ---------- Renkler ----------
   const POTION = {
-    R: "#FF4D5E", B: "#3F82FF", Y: "#FFD93B", P: "#FF5FCB", C: "#38D9F5",
-    O: "#FF9B2F", G: "#46D66A", V: "#A96BFF", W: "#F2ECFF", T: "#16C8A6",
+    B: "#2E7BFF", P: "#FF3FA8", V: "#9B45FF", G: "#22D65E",
+    Y: "#FFD21F", O: "#FF8A1F", R: "#FF3B4E", C: "#26D4F2", W: "#F2ECFF", T: "#12C9A4",
   };
   const UI = { gold: "#FFC94A", goldLight: "#FFE59A", goldDark: "#B8790F", cream: "#FFF4DC", plum: "#3b1b4d", ink: "#1b0f2e" };
   const BREW = "#7a4bb0";
@@ -19,8 +19,17 @@
   const STR = {
     en: {
       level: "Level {n}", hard: "HARD", veryhard: "VERY HARD",
-      brewDone: "Brew Complete!", allDone: "All Potions Brewed!", next: "Next", levels: "Levels",
-      book: "Potion Book",
+      brewDone: "Brew Complete!", allDone: "All Potions Brewed!", next: "Next", home: "Home",
+      title: "Potion Sort", play: "Play", comingSoon: "More potions coming soon!",
+      settings: "Settings", music: "Music", sound: "Sound", vibration: "Vibration", notifications: "Notifications",
+      on: "ON", off: "OFF", support: "Support", restore: "Restore Purchases", changeName: "Change Name", privacy: "Privacy",
+      language: "Language: English", deleteProgress: "Delete Progress", soon: "Coming soon!",
+      sureTitle: "Are you sure?", sureBody: "All your progress and coins will be deleted.", cancel: "Cancel", delete: "Delete",
+      profile: "Profile", defaultName: "Apprentice", namePrompt: "Your name:", levelsDone: "Levels Brewed", coins: "Coins",
+      homeBtn: "Home", quitTitle: "Leave the level?", quitBody: "If you leave now, you will lose a life.", keepPlaying: "Keep Playing", quitBtn: "Leave", lives: "Lives full!", levelList: "Levels",
+      stuckTitle: "You're Stuck!", stuckBody: "No bottle can be poured anymore.",
+      continueGold: "Continue for {n}", shopTitle: "Get Coins", testBuy: "Prototype: no real payment", giveUp: "Give Up (-1 life, {n} left)", loading: "Loading...", navHome: "Home", leagueLocked: "League unlocks at level {n}", welcomeTitle: "Welcome Pack", welcomeLives: "1 hour", welcomeEnds: "Ends in {n}", welcomeValue: "x5 VALUE", welcomeBought: "Welcome Pack: +6,000 coins, 1 hour unlimited lives!",
+      noLives: "No lives left! Next life in {n} min.", nextLife: "Next life in {n} min.", extraBottle: "An empty bottle appeared!",
       tut1: "Tap a bottle to pick it up.",
       tut2: "Now tap another bottle to pour into it.",
       tut3: "Fill each bottle with a single color!",
@@ -28,21 +37,32 @@
     },
     tr: {
       level: "Bölüm {n}", hard: "ZOR", veryhard: "ÇOK ZOR",
-      brewDone: "İksir Hazır!", allDone: "Tüm İksirler Hazır!", next: "Devam", levels: "Bölümler",
-      book: "İksir Kitabı",
+      brewDone: "İksir Hazır!", allDone: "Tüm İksirler Hazır!", next: "Devam", home: "Ana Ekran",
+      title: "Potion Sort", play: "Oyna", comingSoon: "Yeni iksirler yakında!",
+      settings: "Ayarlar", music: "Müzik", sound: "Ses", vibration: "Titreşim", notifications: "Bildirimler",
+      on: "AÇIK", off: "KAPALI", support: "Destek", restore: "Satın Alımları Geri Yükle", changeName: "İsim Değiştir", privacy: "Gizlilik",
+      language: "Dil: Türkçe", deleteProgress: "İlerlemeyi Sil", soon: "Yakında!",
+      sureTitle: "Emin misin?", sureBody: "Tüm ilerlemen ve altınların silinecek.", cancel: "Vazgeç", delete: "Sil",
+      profile: "Profil", defaultName: "Çırak", namePrompt: "Adın:", levelsDone: "Hazırlanan İksir", coins: "Altın",
+      homeBtn: "Ana Ekran", quitTitle: "Bölümden çıkılsın mı?", quitBody: "Şimdi çıkarsan 1 can kaybedersin.", keepPlaying: "Devam Et", quitBtn: "Çık", lives: "Canların dolu!", levelList: "Bölümler",
+      stuckTitle: "Tıkandın!", stuckBody: "Artık hiçbir şişeye dökemiyorsun.",
+      continueGold: "{n} Altınla Devam Et", shopTitle: "Altın Al", testBuy: "Prototip: gerçek ödeme yok", giveUp: "Vazgeç (-1 can, kalan: {n})", loading: "Yükleniyor...", navHome: "Ana Ekran", leagueLocked: "Lig {n}. bölümde açılır", welcomeTitle: "Hoş Geldin Paketi", welcomeLives: "1 saat", welcomeEnds: "Bitmesine {n}", welcomeValue: "x5 DEĞER", welcomeBought: "Hoş Geldin Paketi: +6.000 altın, 1 saat sınırsız can!",
+      noLives: "Canın kalmadı! Yeni can {n} dk sonra.", nextLife: "Yeni can {n} dk sonra.", extraBottle: "Boş bir şişe geldi!",
       tut1: "Bir şişeye dokun, eline al.",
       tut2: "Şimdi dökmek için başka bir şişeye dokun.",
       tut3: "Her şişeyi tek bir renkle doldur!",
       rule: "Sadece aynı rengin üstüne ya da boş bir şişeye dökebilirsin.",
     },
   };
-  let lang = "en";
-  try { lang = localStorage.getItem("potionsort.v1.lang") === "tr" ? "tr" : "en"; } catch (e) {}
+  // Dil telefonun diline göre seçilir (Türkçe değilse İngilizce). Deneme için: ?lang=tr / ?lang=en
+  // Ayarlar (Cropi'deki ayarlar ekranıyla aynı anahtarlar)
+  const SETTINGS_KEY = "potionsort.v1.settings";
+  const settings = { music: true, vibration: true, notifications: true, lang: null, name: "" };
+  try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch (e) {}
+  const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} };
+  const qLang = (location.search.match(/[?&]lang=(en|tr)/) || [])[1];
+  let lang = qLang || settings.lang || ((navigator.language || "en").toLowerCase().startsWith("tr") ? "tr" : "en");
   const T = (k, n) => (STR[lang][k] || STR.en[k]).replace("{n}", n);
-  function toggleLang() {
-    lang = lang === "en" ? "tr" : "en";
-    try { localStorage.setItem("potionsort.v1.lang", lang); } catch (e) {}
-  }
 
   const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const toHex = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
@@ -61,17 +81,79 @@
   const rot = (x, y, a) => { const c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
 
   // ---------- Kayıt ----------
-  let progress = { unlocked: 1, done: {}, current: 0 };
-  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.unlocked) progress = Object.assign(progress, s); } catch (e) {}
-  if (/[?&]all\b/.test(location.search)) progress.unlocked = LEVELS.length;
+  // Bölümler sırayla, her biri bir kez oynanır. progress.current = sıradaki bölüm (LEVELS.length = hepsi bitti).
+  // Ekonomi Cropi ile aynı: başlangıç 2000 altın, bölüm ödülü 20 (zor 100, çok zor 150), tıkanınca devam 900 → 1900 → 2900
+  const STARTER_COINS = 2000, STUCK_PRICES = [900, 1900, 2900];
+  const levelReward = (tag) => (tag === "hard" ? 100 : tag === "veryhard" ? 150 : 20);
+  // Altın paketleri (Cropi'deki altın kutucukları ve fiyatları)
+  const COIN_PACKS = [
+    { coins: 1000, tr: "₺99,99", en: "$1.99", pile: 1 },
+    { coins: 4000, tr: "₺399,99", en: "$7.99", pile: 2 },
+    { coins: 8000, tr: "₺599,99", en: "$12.99", pile: 3 },
+    { coins: 20000, tr: "₺1.399,99", en: "$29.99", pile: 4 },
+  ];
+  let progress = { done: {}, current: 0, coins: STARTER_COINS };
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s.current === "number") progress = Object.assign(progress, s); } catch (e) {}
+  if (!progress.econV2) { progress.coins = Math.max(progress.coins || 0, STARTER_COINS); progress.econV2 = true; }
+  const qLevel = (location.search.match(/[?&]level=(\d+)/) || [])[1];
+  if (qLevel) progress.current = Math.max(0, Math.min(LEVELS.length - 1, +qLevel - 1));
+  // Canlar: en fazla 5, eksikse 10 dakikada bir 1 can dolar (Cropi ile aynı)
+  const LIVES_KEY = "potionsort.v1.lives", LIVES_MAX = 5, REGEN_MS = 10 * 60 * 1000;
+  let livesData = { n: LIVES_MAX, next: 0 };
+  try { Object.assign(livesData, JSON.parse(localStorage.getItem(LIVES_KEY)) || {}); } catch (e) {}
+  const saveLives = () => { try { localStorage.setItem(LIVES_KEY, JSON.stringify(livesData)); } catch (e) {} };
+  // Sınırsız can (hoş geldin paketi): bu zamana kadar can azalmaz
+  const livesInfinite = () => (livesData.infUntil || 0) > Date.now();
+  function livesTick() {
+    if (livesInfinite()) return LIVES_MAX;
+    if (livesData.n >= LIVES_MAX) { livesData.next = 0; return livesData.n; }
+    const now = Date.now();
+    if (!livesData.next) livesData.next = now + REGEN_MS;
+    let changed = false;
+    while (livesData.n < LIVES_MAX && now >= livesData.next) { livesData.n++; livesData.next += REGEN_MS; changed = true; }
+    if (livesData.n >= LIVES_MAX) livesData.next = 0;
+    if (changed) saveLives();
+    return livesData.n;
+  }
+  function loseLife() { if (livesInfinite()) return; livesTick(); livesData.n = Math.max(0, livesData.n - 1); if (!livesData.next) livesData.next = Date.now() + REGEN_MS; saveLives(); }
+  const minsToNextLife = () => Math.max(1, Math.ceil((livesData.next - Date.now()) / 60000));
   const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch (e) {} };
+  // Hoş geldin paketi (Cropi'deki gibi): markettekilerden 5 kat değerli, bir kez alınır, 72 saat ana ekranda.
+  // Cropi'de 8. bölümden sonra çıkıyordu; prototip kısa olduğu için 6. bölümden sonra.
+  const WELCOME = { coins: 6000, lifeMin: 60, tr: "₺99,99", en: "$1.99", hours: 72, afterLevel: 6 };
+  function welcomeActive() {
+    const w = progress.welcome || (progress.welcome = {});
+    if (w.done || (progress.current || 0) < WELCOME.afterLevel) return false;
+    if (!w.start) { w.start = Date.now(); save(); }
+    return Date.now() < w.start + WELCOME.hours * 3600000;
+  }
+  function welcomeLeft() {
+    const ms = Math.max(0, progress.welcome.start + WELCOME.hours * 3600000 - Date.now());
+    const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60;
+    return h + ":" + String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+  }
+  function buyWelcome() {
+    Sound.click(); buzz(30);
+    progress.coins = (progress.coins || 0) + WELCOME.coins;
+    progress.welcome.done = true; save();
+    livesData.infUntil = Date.now() + WELCOME.lifeMin * 60000; livesData.n = LIVES_MAX; livesData.next = 0; saveLives();
+    showToast(T("welcomeBought") + "  (" + T("testBuy") + ")");
+    closeOverlay();
+  }
 
   // ---------- Görseller (Midjourney gelince art/ klasörüne) ----------
   const ART = {};
-  ["wizard", "wizard_happy", "cauldron", "background"].forEach((name) => {
+  const artLoad = { total: 0, done: 0 };
+  // Giriş görseli her açılışta değişir (üç Midjourney görseli). Denemek için: ?splash=1, 2 ya da 3
+  const SPLASHES = ["splash.jpg", "splash2.jpg", "splash3.jpg"];
+  const splashPick = +(location.search.match(/[?&]splash=(\d)/) || [])[1] || 1 + Math.floor(Math.random() * SPLASHES.length);
+  [SPLASHES[splashPick - 1] || SPLASHES[0], "wizard_happy_full.png", "portrait_sad.png", "wizard.png", "wizard_happy.png", "wizard_full.png", "cauldron.png", "background.jpg", "background_home.jpg"].forEach((file) => {
+    const name = file.startsWith("splash") ? "splash" : file.replace(/\.\w+$/, "");
     const img = new Image();
-    img.onload = () => { ART[name] = img; };
-    img.src = "art/" + name + ".png";
+    artLoad.total++;
+    img.onload = () => { ART[name] = img; artLoad.done++; };
+    img.onerror = () => { artLoad.done++; }; // eksik görsel yüklemeyi durdurmasın
+    img.src = "art/" + file;
   });
 
   // ---------- Ses (kodla üretiliyor) ----------
@@ -148,7 +230,7 @@
       click() { tone(620, 0.05, { vol: 0.08, slide: 1.25 }); },
     };
   })();
-  const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+  const buzz = (ms) => { if (!settings.vibration) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
   // ---------- Ekran ----------
   const cv = document.getElementById("c");
@@ -158,14 +240,14 @@
   let G = {};
 
   // ---------- Oyun durumu ----------
-  let screen = "game";
+  let screen = "home";
   let levelIdx = clamp(progress.current || 0, 0, LEVELS.length - 1);
   let level = null, state = null, history = [], views = [], selected = -1;
   let anims = [], particles = [], streams = [];
   let finale = null, winPanel = null, pufCount = 0, time = 0;
   const wizard = { bounceT: -1, happyT: -1 };
   const cauldron = { color: BREW, glow: 0, ripples: [], bubbles: [] };
-  let levelsScroll = 0, drag = null;
+  let homeT = 0, stuckCount = 0;
 
   function readSafe() {
     const s = getComputedStyle(document.getElementById("safe"));
@@ -190,16 +272,13 @@
     const cauldH = clamp(H * 0.15, 86, 140);
     G = Object.assign(G, {
       gw, gx, top, bottom, barH, wizH, cauldH,
-      areaTop: top + barH + wizH, areaBot: bottom - cauldH - 6,
+      areaTop: top + barH + wizH, areaBot: H - cauldH * 1.95 * 0.5 - 8,
       wizCx: gx + gw * 0.25, wizCy: top + barH + wizH * 0.52,
       cauldCx: gx + gw / 2, cauldCy: bottom - cauldH * 0.5,
     });
     G.cw = Math.min(gw * 0.56, cauldH * 1.75);
     G.btn = {
-      levels: { x: gx + 32, y: top + barH / 2, r: 21 },
-      sound: { x: gx + gw - 84, y: top + barH / 2, r: 21 },
-      restart: { x: gx + gw - 32, y: top + barH / 2, r: 21 },
-      undo: { x: gx + 40, y: G.cauldCy + 4, r: 26 },
+      settings: { x: gx + gw - 32, y: top + barH / 2, r: 21 },
     };
     if (level) layoutBottles();
   }
@@ -346,11 +425,10 @@
 
   function startLevel(i) {
     levelIdx = clamp(i, 0, LEVELS.length - 1);
-    progress.current = levelIdx; save();
     level = LEVELS[levelIdx];
     state = E.makeState(level);
     history = []; selected = -1; anims = []; particles = []; streams = [];
-    finale = null; winPanel = null; pufCount = 0;
+    finale = null; winPanel = null; pufCount = 0; stuckCount = 0; overlay = null;
     cauldron.color = BREW; cauldron.glow = 0; cauldron.ripples = [];
     views = level.bottles.map(newView);
     layoutBottles();
@@ -499,9 +577,19 @@
     });
   }
 
+  function hasMove() {
+    for (let i = 0; i < state.b.length; i++) for (let j = 0; j < state.b.length; j++) if (E.canPour(state, i, j)) return true;
+    return false;
+  }
   function checkWin() {
-    if (finale || !E.isWon(state)) return;
-    if (views.some((v) => v.busy)) return;
+    if (finale || views.some((v) => v.busy)) return;
+    if (!E.isWon(state)) {
+      // Tıkanma: hiçbir şişe dökülemiyor → Cropi'deki gibi "Tıkandın!" penceresi
+      if (!hasMove() && !overlay) anim(450, null, () => {
+        if (!finale && !overlay && !E.isWon(state) && !hasMove()) { Sound.nope(); buzz(40); openOverlay("stuck"); }
+      });
+      return;
+    }
     finale = { stage: 0 };
     anim(450, null, startFinale);
   }
@@ -512,7 +600,7 @@
     const n = ids.length;
     const sc = Math.min(0.82, (G.cw * 1.1) / (n * G.bw * 1.15));
     const spread = Math.min(G.cw * 0.62 / Math.max(1, n - 1), G.bw * 1.4 * sc);
-    const rimY = G.cauldCy - G.cauldH * 0.22;
+    const rimY = cauldronMouth().y;
     const A = 2.15;
     let doneCount = 0;
     views.forEach((v, k) => {
@@ -566,7 +654,7 @@
     Sound.win(); buzz(40);
     wizard.happyT = 0; wizard.bounceT = 0;
     anim(700, (p) => { cauldron.color = mix(cauldron.color, UI.gold, 0.08); cauldron.glow = ease.out(p); }, null);
-    const x = G.cauldCx, y = G.cauldCy - G.cauldH * 0.22;
+    const x = G.cauldCx, y = cauldronMouth().y;
     for (let k = 0; k < 46; k++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, sp = 220 + Math.random() * 380;
       particles.push({ kind: "spark", x: x + (Math.random() - 0.5) * G.cw * 0.5, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: G.bw * (0.07 + Math.random() * 0.09), life: 0, max: 1.1 + Math.random() * 0.6, color: Math.random() < 0.7 ? UI.gold : "#ffffff", rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, g: 420 });
@@ -577,7 +665,8 @@
       particles.push({ kind: "smoke", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: G.cw * 0.06, grow: G.cw * 0.25, life: 0, max: 0.9 + Math.random() * 0.4, color: POTION[cols[k % cols.length]] });
     }
     progress.done[levelIdx] = true;
-    progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length, levelIdx + 2));
+    progress.current = Math.max(progress.current || 0, levelIdx + 1);
+    progress.coins = (progress.coins || 0) + levelReward(level.tag);
     save();
     anim(900, null, () => { winPanel = { t: 0 }; });
   }
@@ -585,7 +674,10 @@
   function nextLevel() {
     Sound.click();
     if (levelIdx + 1 < LEVELS.length) startLevel(levelIdx + 1);
-    else { winPanel = null; finale = null; screen = "levels"; }
+    else goHome();
+  }
+  function goHome() {
+    winPanel = null; finale = null; selected = -1; screen = "home"; homeT = 0;
   }
 
   // ---------- Parçacıklar ----------
@@ -643,11 +735,53 @@
   const STARS = Array.from({ length: 70 }, (_, k) => ({ x: (Math.sin(k * 91.7) * 0.5 + 0.5), y: (Math.sin(k * 37.3 + 1) * 0.5 + 0.5) * 0.85, r: 0.6 + (k % 5) * 0.35, ph: k * 1.7 }));
   const MOTES = Array.from({ length: 22 }, (_, k) => ({ x: (Math.sin(k * 12.9) * 0.5 + 0.5), sp: 0.015 + (k % 7) * 0.004, ph: k * 0.37, r: 1 + (k % 3) }));
 
-  function drawBackground() {
-    if (ART.background) {
-      const img = ART.background, s = Math.max(W / img.width, H / img.height);
-      ctx.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s);
-      ctx.fillStyle = "rgba(15,12,40,0.25)"; ctx.fillRect(0, 0, W, H);
+  // Arka plan görselinde canlandırılan yerler (görsele göre oranlar)
+  const BG_SPOTS = { window: { u1: 0.345, u2: 0.63, v1: 0.25, v2: 0.76 }, candle: { u: 0.851, v: 0.442 } };
+  const WINDOW_STARS = Array.from({ length: 28 }, () => ({ u: Math.random(), v: Math.random(), sp: 0.6 + Math.random() * 1.4, ph: Math.random() * 6.28, r: Math.random() }));
+
+  function drawBackground(home) {
+    const bg = home ? ART.background_home || ART.background : ART.background;
+    if (bg) {
+      const img = bg, s = Math.max(W / img.width, H / img.height);
+      const ox = (W - img.width * s) / 2, oy = (H - img.height * s) / 2, bw = img.width * s, bh = img.height * s;
+      ctx.drawImage(img, ox, oy, bw, bh);
+      // görseldeki bir noktayı ekrana çevir (u, v: 0-1)
+      const at = (u, v) => [ox + u * bw, oy + v * bh];
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      // penceredeki yıldızlar yavaşça parıldar
+      const win = BG_SPOTS.window;
+      for (const st of WINDOW_STARS) {
+        const a = Math.pow(Math.max(0, Math.sin(time * st.sp + st.ph)), 3);
+        if (a < 0.02) continue;
+        const [x, y] = at(win.u1 + (win.u2 - win.u1) * st.u, win.v1 + (win.v2 - win.v1) * st.v);
+        const r = (1 + st.r * 1.6) * (0.6 + a * 0.6);
+        ctx.fillStyle = `rgba(200,220,255,${a * 0.9})`;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        if (st.r > 0.7 && a > 0.6) { ctx.fillStyle = `rgba(220,235,255,${(a - 0.6) * 1.2})`; ctx.fillRect(x - r * 3, y - 0.5, r * 6, 1); ctx.fillRect(x - 0.5, y - r * 3, 1, r * 6); }
+      }
+      // mum: titreyen sıcak ışık
+      if (!home) {
+        const [cx, cy] = at(BG_SPOTS.candle.u, BG_SPOTS.candle.v);
+        const fl = 0.75 + 0.12 * Math.sin(time * 9.3) + 0.08 * Math.sin(time * 23.7 + 1.3) + 0.05 * Math.sin(time * 4.1);
+        const R = bw * 0.16 * fl;
+        const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+        cg.addColorStop(0, `rgba(255,190,90,${0.42 * fl})`); cg.addColorStop(0.35, `rgba(255,140,50,${0.16 * fl})`); cg.addColorStop(1, "rgba(255,120,40,0)");
+        ctx.fillStyle = cg; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+        const fr = bw * 0.012 * fl;
+        const sway = Math.sin(time * 7.1) * fr * 0.25;
+        const fg = ctx.createRadialGradient(cx + sway, cy - fr * 0.4, 0, cx + sway, cy - fr * 0.4, fr * 2.2);
+        fg.addColorStop(0, `rgba(255,245,200,${0.65 * fl})`); fg.addColorStop(1, "rgba(255,200,100,0)");
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(cx + sway, cy - fr * 0.4, fr * 1.3, fr * 2.4, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      if (!home) {
+        // şişelerin arkası (pencere) biraz kararsın, şişeler öne çıksın
+        const sy = G.areaTop != null ? G.areaTop : H * 0.3, sh = G.areaBot != null ? G.areaBot - sy : H * 0.4;
+        const dg = ctx.createRadialGradient(W / 2, sy + sh / 2, 0, W / 2, sy + sh / 2, Math.max(W, sh) * 0.75);
+        dg.addColorStop(0, "rgba(8,6,28,0.45)"); dg.addColorStop(1, "rgba(8,6,28,0.12)");
+        ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H);
+      }
     } else {
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "#161c4a"); g.addColorStop(0.55, "#231a52"); g.addColorStop(1, "#3a1a4c");
@@ -751,16 +885,36 @@
     ctx.restore();
   }
 
+  // Kazan ağzı (iksir yüzeyi). Görsel varsa ağız görseldeki yere göre ölçüldü.
+  const CAULDRON_MOUTH = { x: 0.51, y: 0.098, rx: 0.29, ry: 0.055 };
+  const CAULDRON_SHOW = 0.5; // görselin ne kadarı ekranda kalsın
+  // Kazan görselinin ekrandaki yeri: altı ekranın dibine oturur, biraz büyük çizilir.
+  // Sadece üst yarısı görünür: alt yarısı ekranın altından taşar, böylece ağız daha büyük görünür.
+  function cauldronRect() {
+    const ar = ART.cauldron.width / ART.cauldron.height;
+    const ih = Math.min(G.cauldH * 1.95, (G.gw * 0.74) / ar), iw = ar * ih;
+    return { ix: G.cauldCx - iw / 2, iy: H - ih * CAULDRON_SHOW, iw, ih };
+  }
+  function cauldronMouth() {
+    const cx = G.cauldCx, cy = G.cauldCy, w = G.cw, h = G.cauldH;
+    if (ART.cauldron) {
+      const { ix, iy, iw, ih } = cauldronRect(), m = CAULDRON_MOUTH;
+      return { x: ix + iw * m.x, y: iy + ih * m.y, rx: iw * m.rx, ry: ih * m.ry };
+    }
+    return { x: cx, y: cy - h * 0.22, rx: w * 0.42, ry: h * 0.1 };
+  }
+
   function drawCauldron() {
     const cx = G.cauldCx, cy = G.cauldCy, w = G.cw, h = G.cauldH;
     // alttaki büyü ışığı
     const gl = ctx.createRadialGradient(cx, cy + h * 0.3, 0, cx, cy + h * 0.3, w * 0.8);
     gl.addColorStop(0, rgba(cauldron.glow > 0 ? UI.gold : "#b26bff", 0.28 + cauldron.glow * 0.25)); gl.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = gl; ctx.fillRect(cx - w, cy - h * 0.6, w * 2, h * 1.4);
-    const rimY = cy - h * 0.22;
+    const M = cauldronMouth();
+    const rimY = M.y, lx = M.x, lw = M.rx, lh = M.ry;
     if (ART.cauldron) {
-      const ih = h * 1.15, iw = (ART.cauldron.width / ART.cauldron.height) * ih;
-      ctx.drawImage(ART.cauldron, cx - iw / 2, cy - ih / 2, iw, ih);
+      const { ix, iy, iw, ih } = cauldronRect();
+      ctx.drawImage(ART.cauldron, ix, iy, iw, ih);
     } else {
       ctx.lineWidth = Math.max(2, h * 0.035); ctx.strokeStyle = UI.ink; ctx.lineJoin = "round";
       // ayaklar
@@ -782,21 +936,20 @@
       for (let k = -1; k <= 1; k++) drawStar(cx + k * w * 0.2, cy + h * 0.15, h * 0.05, rgba(UI.gold, 0.6), k);
     }
     // iksir yüzeyi
-    const lw = w * 0.42, lh = h * 0.1;
     ctx.save();
-    ctx.beginPath(); ctx.ellipse(cx, rimY, lw, lh, 0, 0, Math.PI * 2); ctx.clip();
-    const lg = ctx.createRadialGradient(cx - lw * 0.3, rimY - lh * 0.3, 0, cx, rimY, lw);
+    ctx.beginPath(); ctx.ellipse(lx, rimY, lw, lh, 0, 0, Math.PI * 2); ctx.clip();
+    const lg = ctx.createRadialGradient(lx - lw * 0.3, rimY - lh * 0.3, 0, lx, rimY, lw);
     lg.addColorStop(0, lighten(cauldron.color, 0.45)); lg.addColorStop(1, cauldron.color);
-    ctx.fillStyle = lg; ctx.fillRect(cx - lw, rimY - lh, lw * 2, lh * 2);
+    ctx.fillStyle = lg; ctx.fillRect(lx - lw, rimY - lh, lw * 2, lh * 2);
     for (const r of cauldron.ripples) {
       const p = r.t / 0.8;
       ctx.strokeStyle = rgba(lighten(r.color, 0.4), 1 - p); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(cx, rimY, lw * p, lh * p, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(lx, rimY, lw * p, lh * p, 0, 0, Math.PI * 2); ctx.stroke();
     }
     for (const b of cauldron.bubbles) {
       const p = b.t / b.max;
       ctx.fillStyle = rgba(lighten(cauldron.color, 0.55), 0.8 * (1 - p));
-      ctx.beginPath(); ctx.arc(cx + b.x * lw, rimY - p * lh * 0.6, (b.r * w) * (0.6 + p), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(lx + b.x * lw, rimY - p * lh * 0.6, (b.r * w) * (0.6 + p), 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
     if (!ART.cauldron) {
@@ -806,7 +959,7 @@
       ctx.beginPath(); ctx.ellipse(cx, rimY, w * 0.47, h * 0.12, 0, 0, Math.PI * 2); ctx.stroke();
     }
     if (cauldron.glow > 0) {
-      const rg = ctx.createRadialGradient(cx, rimY, 0, cx, rimY, w * 0.7);
+      const rg = ctx.createRadialGradient(lx, rimY, 0, lx, rimY, w * 0.7);
       rg.addColorStop(0, rgba(UI.goldLight, 0.45 * cauldron.glow)); rg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = rg; ctx.fillRect(cx - w, rimY - w, w * 2, w * 2);
     }
@@ -862,9 +1015,12 @@
     ctx.rotate(v.angle);
     ctx.scale(sc, sc);
 
-    // cam arka yüz
+    const o = S.outer, ih = S.inner;
+    // cam arka yüz: kenarlarda biraz daha görünür, ortası şeffaf
     bottlePath(S.outer);
-    ctx.fillStyle = "rgba(200,185,255,0.12)"; ctx.fill();
+    const bk = ctx.createLinearGradient(-o.halfW, 0, o.halfW, 0);
+    bk.addColorStop(0, "rgba(190,200,255,0.16)"); bk.addColorStop(0.5, "rgba(190,200,255,0.04)"); bk.addColorStop(1, "rgba(190,200,255,0.13)");
+    ctx.fillStyle = bk; ctx.fill();
 
     // sıvı
     const rp = rotatedPoly(v.angle);
@@ -878,41 +1034,142 @@
       const L = levelFor(rp.p, cum * S.unitArea, rp.minY, rp.maxY);
       ctx.fillStyle = POTION[layer.c];
       ctx.fillRect(-G.bh, L, G.bh * 2, prevL - L + 0.8);
+      // katman sınırında ince koyu çizgi (renkler birbirine karışmış gibi durmasın)
+      if (prevL < rp.maxY) { ctx.fillStyle = "rgba(20,0,40,0.18)"; ctx.fillRect(-G.bh, prevL - 0.6, G.bh * 2, 1.2); }
       prevL = L; topL = L; topC = layer.c;
     }
+    // yaldız: sıvının içinde yavaşça yükselen, parıldayan minik pullar
     if (topL !== null) {
-      const g = ctx.createLinearGradient(-G.bw / 2, 0, G.bw / 2, 0);
-      g.addColorStop(0, "rgba(255,255,255,0.24)"); g.addColorStop(0.45, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(30,0,60,0.22)");
-      ctx.fillStyle = g; ctx.fillRect(-G.bh, topL, G.bh * 2, rp.maxY - topL + 2);
-      ctx.fillStyle = lighten(POTION[topC], 0.55);
-      ctx.fillRect(-G.bh, topL, G.bh * 2, Math.max(1.5, G.bh * 0.018));
+      if (!v.glitter) v.glitter = Array.from({ length: 16 }, () => ({ u: Math.random(), w: Math.random(), sp: 0.04 + Math.random() * 0.07, ph: Math.random() * 6.28, r: 0.5 + Math.random() }));
+      let mnX = Infinity, mxX = -Infinity;
+      for (const q of rp.p) { mnX = Math.min(mnX, q[0]); mxX = Math.max(mxX, q[0]); }
+      const depth = rp.maxY - topL;
+      for (const g of v.glitter) {
+        const f = 1 - ((g.w + time * g.sp) % 1);
+        const gy = topL + depth * (0.04 + f * 0.92);
+        const gx = mnX + (mxX - mnX) * (0.12 + g.u * 0.76) + Math.sin(time * 1.3 + g.ph) * G.bw * 0.03;
+        const tw = Math.max(0, Math.sin(time * 3.2 + g.ph * 3));
+        const a = 0.25 + tw * 0.75, rr = G.bw * 0.028 * g.r * (0.7 + tw * 0.6);
+        ctx.fillStyle = `rgba(255,250,225,${a})`;
+        ctx.beginPath(); ctx.arc(gx, gy, rr, 0, Math.PI * 2); ctx.fill();
+        if (tw > 0.85) { // parlayan pulda küçük yıldız ışını
+          ctx.fillStyle = `rgba(255,255,255,${(tw - 0.85) * 5})`;
+          ctx.fillRect(gx - rr * 3, gy - rr * 0.25, rr * 6, rr * 0.5);
+          ctx.fillRect(gx - rr * 0.25, gy - rr * 3, rr * 0.5, rr * 6);
+        }
+      }
     }
     ctx.restore();
+    if (topL !== null) {
+      // silindir hacmi: sol kenar koyu, sol-orta parlak, sağ taraf gölgede (şişeyle birlikte döner)
+      ctx.save();
+      bottlePath(S.inner); ctx.clip();
+      ctx.save(); ctx.rotate(-v.angle);
+      ctx.beginPath(); ctx.rect(-G.bh, topL, G.bh * 2, rp.maxY - topL + 2); ctx.restore();
+      ctx.clip();
+      const g = ctx.createLinearGradient(-ih.halfW, 0, ih.halfW, 0);
+      g.addColorStop(0, "rgba(10,0,30,0.30)"); g.addColorStop(0.2, "rgba(255,255,255,0.20)"); g.addColorStop(0.42, "rgba(255,255,255,0.03)");
+      g.addColorStop(0.75, "rgba(10,0,30,0.10)"); g.addColorStop(1, "rgba(10,0,30,0.42)");
+      ctx.fillStyle = g; ctx.fillRect(-G.bw, -G.bh, G.bw * 2, G.bh * 2);
+      // alt köşelerde koyuluk
+      const gb = ctx.createLinearGradient(0, ih.bot - G.bh * 0.12, 0, ih.bot);
+      gb.addColorStop(0, "rgba(10,0,30,0)"); gb.addColorStop(1, "rgba(10,0,30,0.25)");
+      ctx.fillStyle = gb; ctx.fillRect(-G.bw, ih.bot - G.bh * 0.12, G.bw * 2, G.bh * 0.13);
+      ctx.restore();
+      // yüzey (menisküs): ince parlak çizgi + hafif açık bant
+      ctx.save();
+      bottlePath(S.inner); ctx.clip();
+      ctx.rotate(-v.angle);
+      ctx.fillStyle = rgba(lighten(POTION[topC], 0.35), 0.55);
+      ctx.fillRect(-G.bh, topL, G.bh * 2, Math.max(2, G.bh * 0.03));
+      ctx.fillStyle = rgba(lighten(POTION[topC], 0.75), 0.95);
+      ctx.fillRect(-G.bh, topL, G.bh * 2, Math.max(1, G.bh * 0.008));
+      ctx.restore();
+    }
 
-    // cam ön yüz: koyu dış çizgi + açık iç çizgi + parlama
+    // ---- cam ön yüz (11 Ara, Midjourney şişelerindeki gibi kalın, parlak cam) ----
+    const bw = G.bw, bh = G.bh;
+    ctx.save();
+    bottlePath(S.outer); ctx.clip();
+    // boş kısımda hafif buzlu cam: koyu zeminde boş şişe kaybolmasın
+    const emptyTo = topL !== null ? topL : ih.bot;
+    ctx.save(); ctx.rotate(-v.angle);
+    const fr = ctx.createLinearGradient(0, o.top, 0, emptyTo);
+    fr.addColorStop(0, "rgba(210,225,255,0.10)"); fr.addColorStop(1, "rgba(210,225,255,0.05)");
+    ctx.fillStyle = fr; ctx.fillRect(-bh, o.top - bh, bh * 2, emptyTo - o.top + bh);
+    ctx.restore();
+    // cam kalınlığı: kenarlarda parlak bant (sol soğuk beyaz, sağ sıcak mum ışığı)
+    const edge = ctx.createLinearGradient(-o.halfW, 0, o.halfW, 0);
+    edge.addColorStop(0, "rgba(240,245,255,0.75)"); edge.addColorStop(0.18, "rgba(235,240,255,0.25)");
+    edge.addColorStop(0.5, "rgba(235,240,255,0.10)"); edge.addColorStop(0.82, "rgba(255,214,150,0.30)"); edge.addColorStop(1, "rgba(255,200,120,0.75)");
+    bottlePath(S.outer); ctx.lineJoin = "round";
+    ctx.strokeStyle = edge; ctx.lineWidth = S.t * 2.4; ctx.stroke();
+    // camın iç yüzü: ince koyu çizgi (kalın cam hissi)
+    bottlePath(S.inner); ctx.strokeStyle = "rgba(20,10,50,0.22)"; ctx.lineWidth = Math.max(1, bw * 0.018); ctx.stroke();
+    // dipteki kalın cam: parlak alt kavis
+    const base = ctx.createLinearGradient(0, ih.bot - bh * 0.02, 0, o.bot);
+    base.addColorStop(0, "rgba(255,255,255,0.08)"); base.addColorStop(1, "rgba(255,255,255,0.45)");
+    ctx.fillStyle = base; ctx.fillRect(-o.halfW, ih.bot - 1, o.halfW * 2, o.bot - ih.bot + 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = Math.max(1, bw * 0.02);
+    ctx.beginPath(); ctx.ellipse(0, ih.bot - bh * 0.012, ih.halfW * 0.78, bh * 0.02, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    // pencere yansıması: solda geniş yumuşak bant + üstünde keskin ince parlama
+    const hlTop = o.yb + bh * 0.015, hlH = (o.bot - o.yb) * 0.84;
+    const wide = ctx.createLinearGradient(-o.halfW, 0, -o.halfW * 0.2, 0);
+    wide.addColorStop(0, "rgba(255,255,255,0)"); wide.addColorStop(0.45, "rgba(225,235,255,0.20)"); wide.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = wide; ctx.fillRect(-o.halfW, hlTop, o.halfW * 0.8, hlH);
+    const hl = ctx.createLinearGradient(0, hlTop, 0, hlTop + hlH);
+    hl.addColorStop(0, "rgba(255,255,255,0)"); hl.addColorStop(0.12, "rgba(255,255,255,0.95)");
+    hl.addColorStop(0.55, "rgba(255,255,255,0.45)"); hl.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = hl;
+    ctx.beginPath(); ctx.roundRect(-o.halfW * 0.68, hlTop, bw * 0.08, hlH, bw * 0.04); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.55)"; // kısa ikinci çizgi
+    ctx.beginPath(); ctx.roundRect(-o.halfW * 0.44, hlTop + hlH * 0.06, bw * 0.03, hlH * 0.22, bw * 0.015); ctx.fill();
+    // sağda sıcak ince yansıma (mumların ışığı)
+    const hr = ctx.createLinearGradient(0, hlTop, 0, hlTop + hlH);
+    hr.addColorStop(0, "rgba(255,210,140,0)"); hr.addColorStop(0.5, "rgba(255,215,150,0.45)"); hr.addColorStop(1, "rgba(255,210,140,0)");
+    ctx.fillStyle = hr;
+    ctx.beginPath(); ctx.roundRect(o.halfW * 0.6, hlTop + hlH * 0.08, bw * 0.045, hlH * 0.8, bw * 0.02); ctx.fill();
+    // omuzlarda ışık: sol beyaz nokta, sağ sıcak kavis
+    const sp = ctx.createRadialGradient(-o.halfW * 0.45, o.yb - bh * 0.005, 0, -o.halfW * 0.45, o.yb - bh * 0.005, bw * 0.16);
+    sp.addColorStop(0, "rgba(255,255,255,0.95)"); sp.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = sp; ctx.fillRect(-o.halfW, o.ys - bh * 0.05, o.halfW, bh * 0.15);
+    // boyunda dikey parlama
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.beginPath(); ctx.roundRect(-o.halfN * 0.6, o.top + bh * 0.01, bw * 0.035, o.ys - o.top, bw * 0.017); ctx.fill();
+    ctx.restore();
+    // dış hat: koyu ince çizgi + üstünde açık cam kenarı
     bottlePath(S.outer);
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = "rgba(25,12,50,0.85)"; ctx.lineWidth = G.bw * 0.11; ctx.stroke();
-    ctx.strokeStyle = "rgba(232,222,255,0.95)"; ctx.lineWidth = G.bw * 0.045; ctx.stroke();
-    const o = S.outer;
-    ctx.fillStyle = "rgba(255,255,255,0.38)";
-    ctx.beginPath(); ctx.roundRect(-o.halfW * 0.62, o.yb + G.bh * 0.03, G.bw * 0.09, (o.bot - o.yb) * 0.55, G.bw * 0.05); ctx.fill();
-    ctx.beginPath(); ctx.arc(-o.halfW * 0.58 + G.bw * 0.045, o.yb + (o.bot - o.yb) * 0.7, G.bw * 0.04, 0, Math.PI * 2); ctx.fill();
-    // ağız halkası
-    const lipW = o.halfN * 2.35, lipY = -G.bh / 2;
-    ctx.fillStyle = "rgba(220,208,255,0.9)";
-    ctx.beginPath(); ctx.roundRect(-lipW / 2, lipY, lipW, S.lipH, S.lipH * 0.45); ctx.fill();
-    ctx.strokeStyle = "rgba(25,12,50,0.85)"; ctx.lineWidth = G.bw * 0.05; ctx.stroke();
+    ctx.strokeStyle = "rgba(10,5,35,0.40)"; ctx.lineWidth = Math.max(1.5, bw * 0.032); ctx.stroke();
+    ctx.strokeStyle = "rgba(240,245,255,0.6)"; ctx.lineWidth = Math.max(1, bw * 0.014); ctx.stroke();
+    // boyun bileziği (ağzın altında kalın cam halka)
+    const lipW = o.halfN * 2.35, lipY = -bh / 2;
+    const colW = o.halfN * 2.18, colY = lipY + S.lipH * 1.05, colH = S.lipH * 0.6;
+    const glassRing = (x0, y0, w, h, r) => {
+      const g = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+      g.addColorStop(0, "rgba(200,215,255,0.70)"); g.addColorStop(0.25, "rgba(255,255,255,0.95)"); g.addColorStop(0.5, "rgba(215,225,255,0.45)");
+      g.addColorStop(0.8, "rgba(255,215,160,0.65)"); g.addColorStop(1, "rgba(200,170,140,0.75)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x0, y0, w, h, r); ctx.fill();
+      ctx.strokeStyle = "rgba(10,5,35,0.38)"; ctx.lineWidth = Math.max(1, bw * 0.024); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.8)"; // üst kenarda ince parlama
+      ctx.fillRect(x0 + w * 0.12, y0 + h * 0.14, w * 0.6, Math.max(1, h * 0.16));
+    };
+    glassRing(-colW / 2, colY, colW, colH, colH * 0.45);
+    glassRing(-lipW / 2, lipY, lipW, S.lipH, S.lipH * 0.45);
 
     // tıpa
     if (v.cork) {
       const cw = o.halfN * 1.85, ch = G.bh * 0.12;
       const cy0 = lipY - ch * 0.55 + v.corkY;
-      ctx.fillStyle = "#c48a52";
-      ctx.beginPath(); ctx.roundRect(-cw / 2, cy0, cw, ch, cw * 0.22); ctx.fill();
-      ctx.strokeStyle = UI.ink; ctx.lineWidth = G.bw * 0.05; ctx.stroke();
-      ctx.fillStyle = "#e0ac72";
-      ctx.beginPath(); ctx.roundRect(-cw / 2 + cw * 0.12, cy0 + ch * 0.14, cw * 0.76, ch * 0.22, ch * 0.1); ctx.fill();
+      const cg = ctx.createLinearGradient(-cw / 2, 0, cw / 2, 0);
+      cg.addColorStop(0, "#8a5a32"); cg.addColorStop(0.3, "#d9a26a"); cg.addColorStop(0.55, "#c48a52"); cg.addColorStop(1, "#7a4c28");
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.roundRect(-cw / 2, cy0, cw, ch, cw * 0.18); ctx.fill();
+      ctx.strokeStyle = "rgba(60,30,10,0.55)"; ctx.lineWidth = Math.max(1, G.bw * 0.025); ctx.stroke();
+      // mantar dokusu
+      ctx.fillStyle = "rgba(90,50,20,0.35)";
+      for (let k = 0; k < 6; k++) { const px = (((k * 37) % 10) / 10 - 0.45) * cw * 0.8, py = cy0 + ch * (0.25 + ((k * 53) % 10) / 16); ctx.beginPath(); ctx.arc(px, py, Math.max(0.8, cw * 0.035), 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = "rgba(255,225,180,0.55)";
+      ctx.beginPath(); ctx.roundRect(-cw / 2 + cw * 0.1, cy0 + ch * 0.1, cw * 0.8, ch * 0.16, ch * 0.08); ctx.fill();
       if (v.corkY > -1) {
         ctx.fillStyle = UI.gold;
         ctx.beginPath(); ctx.roundRect(-o.halfN * 1.05, o.ys - G.bh * 0.045, o.halfN * 2.1, G.bh * 0.03, 2); ctx.fill();
@@ -924,7 +1181,7 @@
   function drawStreams() {
     for (const s of streams) {
       const m = mouthWorld(s.from, s.sign);
-      const endY = s.to ? surfaceY(s.to) : G.cauldCy - G.cauldH * 0.22;
+      const endY = s.to ? surfaceY(s.to) : cauldronMouth().y;
       const y0 = lerp(m[1], endY, s.tail), y1 = lerp(m[1], endY, s.head);
       if (y1 - y0 < 1) continue;
       const w = G.bw * 0.13 * (s.to ? 1 : s.from.scale);
@@ -964,26 +1221,38 @@
   }
 
   function roundButton(b, icon, pressed) {
+    glossyShape(circlePath(b.x, b.y, b.r), "#8f4fc8", "#3e1a66", Math.max(3, b.r * 0.16));
     ctx.save();
     ctx.translate(b.x, b.y);
-    ctx.fillStyle = "rgba(0,0,0,0.3)";
-    ctx.beginPath(); ctx.arc(0, 3, b.r, 0, Math.PI * 2); ctx.fill();
-    const g = ctx.createLinearGradient(0, -b.r, 0, b.r);
-    g.addColorStop(0, "#6b3a92"); g.addColorStop(1, "#3a1d57");
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = UI.gold; ctx.stroke();
+    ctx.shadowColor = "rgba(20,0,40,0.6)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1.5;
     ctx.strokeStyle = UI.cream; ctx.fillStyle = UI.cream; ctx.lineWidth = b.r * 0.15; ctx.lineCap = "round"; ctx.lineJoin = "round";
     const r = b.r;
     if (pressed) ctx.globalAlpha = 0.4;
-    if (icon === "levels") {
-      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.beginPath(); ctx.roundRect(dx * r * 0.28 - r * 0.18, dy * r * 0.28 - r * 0.18, r * 0.36, r * 0.36, r * 0.08); ctx.fill(); }
+    if (icon === "gear") {
+      drawGear(0, 0, r * 0.52);
+    } else if (icon === "home") {
+      ctx.beginPath(); ctx.moveTo(-r * 0.48, -r * 0.02); ctx.lineTo(0, -r * 0.46); ctx.lineTo(r * 0.48, -r * 0.02); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(-r * 0.32, -r * 0.08, r * 0.64, r * 0.52, r * 0.06); ctx.fill();
     } else if (icon === "restart") {
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.42, -Math.PI * 0.35, Math.PI * 1.45); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(r * 0.38, -r * 0.62); ctx.lineTo(r * 0.3, -r * 0.24); ctx.lineTo(r * 0.68, -r * 0.3); ctx.stroke();
+      // daire şeklinde ok: kalın gövde + dolu ok ucu
+      const R = r * 0.4, a0 = -Math.PI * 0.2, a1 = Math.PI * 1.35;
+      ctx.lineWidth = r * 0.17; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(0, r * 0.04, R, a0, a1); ctx.stroke();
+      const ex = Math.cos(a0) * R, ey = Math.sin(a0) * R + r * 0.04, h = r * 0.3;
+      ctx.save(); ctx.translate(ex, ey); ctx.rotate(a0 - Math.PI / 2 + 0.25);
+      ctx.beginPath(); ctx.moveTo(0, -h * 0.9); ctx.lineTo(h * 0.85, h * 0.35); ctx.lineTo(-h * 0.85, h * 0.35); ctx.closePath(); ctx.fill();
+      ctx.restore();
     } else if (icon === "undo") {
-      ctx.beginPath(); ctx.arc(r * 0.06, r * 0.08, r * 0.38, -Math.PI * 0.9, Math.PI * 0.55); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.42); ctx.lineTo(-r * 0.34, -r * 0.02); ctx.lineTo(r * 0.02, -r * 0.2); ctx.stroke();
+      // geri dönüş oku: sola bakan ok ucu, sağda kıvrılan gövde
+      ctx.lineWidth = r * 0.17; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      const y0 = -r * 0.2, cx2 = r * 0.12, rr = r * 0.27;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.3, y0); ctx.lineTo(cx2, y0);
+      ctx.arc(cx2, y0 + rr, rr, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(-r * 0.22, y0 + rr * 2);
+      ctx.stroke();
+      const h = r * 0.3;
+      ctx.beginPath(); ctx.moveTo(-r * 0.58, y0); ctx.lineTo(-r * 0.26, y0 - h * 0.95); ctx.lineTo(-r * 0.26, y0 + h * 0.95); ctx.closePath(); ctx.fill();
     } else if (icon === "sound") {
       ctx.beginPath(); ctx.moveTo(-r * 0.45, -r * 0.16); ctx.lineTo(-r * 0.22, -r * 0.16); ctx.lineTo(r * 0.05, -r * 0.42); ctx.lineTo(r * 0.05, r * 0.42); ctx.lineTo(-r * 0.22, r * 0.16); ctx.lineTo(-r * 0.45, r * 0.16); ctx.closePath(); ctx.fill();
       if (Sound.muted) { ctx.beginPath(); ctx.moveTo(r * 0.22, -r * 0.2); ctx.lineTo(r * 0.55, r * 0.2); ctx.moveTo(r * 0.55, -r * 0.2); ctx.lineTo(r * 0.22, r * 0.2); ctx.stroke(); }
@@ -992,21 +1261,67 @@
     ctx.restore();
   }
 
+  // Yazı: yumuşak gölge + ince mürdüm kenar + yukarıdan aşağı renk geçişi (3D görsellerle uyumlu)
   function text(str, x, y, size, color, align, weight) {
+    ctx.save();
     ctx.font = `${weight || 400} ${size}px ${FONT}`;
     ctx.textAlign = align || "center"; ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
-    ctx.strokeStyle = UI.ink; ctx.lineWidth = Math.max(3, size * 0.22); ctx.strokeText(str, x, y);
-    ctx.fillStyle = color; ctx.fillText(str, x, y);
+    ctx.shadowColor = "rgba(15,4,35,0.55)"; ctx.shadowBlur = size * 0.25; ctx.shadowOffsetY = size * 0.08;
+    ctx.strokeStyle = "#3a1752"; ctx.lineWidth = Math.max(2, size * 0.14); ctx.strokeText(str, x, y);
+    ctx.shadowColor = "transparent";
+    const g = ctx.createLinearGradient(0, y - size * 0.5, 0, y + size * 0.5);
+    g.addColorStop(0, lighten(color, 0.45)); g.addColorStop(0.55, color); g.addColorStop(1, darken(color, 0.12));
+    ctx.fillStyle = g; ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+
+  // Parlak, kabarık yüzey: altın çerçeve + renkli yüz + üstte cam parlaması
+  function glossyShape(path, top, bottom, rimW, glossA = 0.55) {
+    ctx.save();
+    ctx.shadowColor = "rgba(10,3,30,0.5)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+    path(0); ctx.fillStyle = "#8a520c"; ctx.fill();
+    ctx.restore();
+    const bb = path.box;
+    const rim = ctx.createLinearGradient(0, bb.y, 0, bb.y + bb.h);
+    rim.addColorStop(0, "#FFF2B0"); rim.addColorStop(0.45, "#F2B735"); rim.addColorStop(1, "#9A5B0A");
+    path(0); ctx.fillStyle = rim; ctx.fill();
+    const face = ctx.createLinearGradient(0, bb.y + rimW, 0, bb.y + bb.h - rimW);
+    face.addColorStop(0, top); face.addColorStop(1, bottom);
+    path(rimW); ctx.fillStyle = face; ctx.fill();
+    // alt iç gölge
+    ctx.save(); path(rimW); ctx.clip();
+    const sh = ctx.createLinearGradient(0, bb.y + bb.h * 0.55, 0, bb.y + bb.h);
+    sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(20,0,40,0.28)");
+    ctx.fillStyle = sh; ctx.fillRect(bb.x, bb.y, bb.w, bb.h);
+    // üst parlama
+    const gl = ctx.createLinearGradient(0, bb.y + rimW, 0, bb.y + bb.h * 0.5);
+    gl.addColorStop(0, `rgba(255,255,255,${glossA})`); gl.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.ellipse(bb.x + bb.w / 2, bb.y + rimW + bb.h * 0.12, bb.w * 0.42, bb.h * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function pillPath(x, y, w, h) {
+    const f = (inset) => { ctx.beginPath(); ctx.roundRect(x - w / 2 + inset, y - h / 2 + inset, w - inset * 2, h - inset * 2, (h - inset * 2) / 2); };
+    f.box = { x: x - w / 2, y: y - h / 2, w, h };
+    return f;
+  }
+  function circlePath(x, y, r) {
+    const f = (inset) => { ctx.beginPath(); ctx.arc(x, y, r - inset, 0, Math.PI * 2); };
+    f.box = { x: x - r, y: y - r, w: r * 2, h: r * 2 };
+    return f;
+  }
+  function goldPill(x, y, w, h, label, sub) {
+    glossyShape(pillPath(x, y, w, h), "#FFE27A", "#EE9A1A", Math.max(3, h * 0.07));
+    if (sub) { text(label, x, y - h * 0.09, h * 0.42, "#ffffff"); text(sub, x, y + h * 0.27, h * 0.19, "#fff3d6"); }
+    else text(label, x, y + 1, h * 0.46, "#ffffff");
   }
 
   const TAGS = { hard: { color: "#FF6B6B" }, veryhard: { color: "#C77DFF" } };
 
   function drawTopBar() {
     const b = G.btn;
-    roundButton(b.levels, "levels");
-    roundButton(b.sound, "sound");
-    roundButton(b.restart, "restart", !!finale);
+    roundButton(b.settings, "gear");
     const cy = G.top + G.barH / 2;
     text(T("level", levelIdx + 1), G.gx + G.gw / 2 - 12, cy - (level.tag ? 7 : 0), 24, UI.goldLight);
     if (level.tag) text(T(level.tag), G.gx + G.gw / 2 - 12, cy + 15, 12, TAGS[level.tag].color);
@@ -1047,15 +1362,24 @@
     const cy = G.wizCy - G.wizH * 0.08;
     ctx.save();
     ctx.translate(x1, cy); ctx.scale(p, p);
-    ctx.fillStyle = "rgba(0,0,0,0.3)";
-    ctx.beginPath(); ctx.roundRect(0, -h / 2 + 4, w, h, 16); ctx.fill();
-    ctx.fillStyle = UI.cream; ctx.strokeStyle = UI.ink; ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(14, -8); ctx.lineTo(-12, 4); ctx.lineTo(14, 8);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.roundRect(0, -h / 2, w, h, 16); ctx.fill(); ctx.stroke();
-    ctx.fillRect(1, -7, 16, 14);
-    ctx.fillStyle = "#3a2150"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    // parşömen balon: yumuşak gölge, sıcak krem renk geçişi, ince altın kenar
+    const bubblePath = () => {
+      ctx.beginPath();
+      ctx.roundRect(0, -h / 2, w, h, 18);
+      ctx.moveTo(16, -9); ctx.quadraticCurveTo(-2, -2, -12, 5); ctx.quadraticCurveTo(4, 6, 16, 9);
+    };
+    ctx.save();
+    ctx.shadowColor = "rgba(10,3,30,0.45)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
+    bubblePath(); ctx.fillStyle = "#f6e7c8"; ctx.fill();
+    ctx.restore();
+    const pg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+    pg.addColorStop(0, "#FFFBEF"); pg.addColorStop(1, "#F1DDB4");
+    bubblePath(); ctx.fillStyle = pg; ctx.fill();
+    ctx.strokeStyle = "rgba(176,128,52,0.85)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = pg; ctx.fillRect(1, -8, 17, 16); // kuyruğun birleştiği yerdeki çizgiyi kapat
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.beginPath(); ctx.roundRect(8, -h / 2 + 4, w - 16, Math.min(8, h * 0.18), 4); ctx.fill();
+    ctx.fillStyle = "#4a2660"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
     lines.forEach((ln, k) => ctx.fillText(ln, pad, -h / 2 + pad * 0.8 + lh * (k + 0.5)));
     ctx.restore();
   }
@@ -1067,11 +1391,9 @@
     const cx = G.gx + G.gw / 2, cy = H * 0.42;
     const s = ease.back(p);
     ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
-    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2 + 6, w, h, 26); ctx.fill();
-    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, "#5c2f86"); g.addColorStop(1, "#2c1748");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 26); ctx.fill();
-    ctx.lineWidth = 5; ctx.strokeStyle = UI.gold; ctx.stroke();
-    ctx.lineWidth = 2; ctx.strokeStyle = UI.ink; ctx.beginPath(); ctx.roundRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 28); ctx.stroke();
+    const panel = (inset) => { ctx.beginPath(); ctx.roundRect(-w / 2 + inset, -h / 2 + inset, w - inset * 2, h - inset * 2, 28 - inset); };
+    panel.box = { x: -w / 2, y: -h / 2, w, h };
+    glossyShape(panel, "#6a3596", "#2a1446", 7, 0.14);
     drawStar(0, -h / 2, 30, UI.gold, Math.sin(time * 2) * 0.15);
     drawStar(0, -h / 2, 13, "#ffffff", Math.sin(time * 2) * 0.15);
     text(T(levelIdx + 1 < LEVELS.length ? "brewDone" : "allDone"), 0, -h * 0.14, 27, UI.goldLight);
@@ -1079,12 +1401,7 @@
     const bw = w * 0.56, bh = 54, by = h * 0.22;
     const pulse = 1 + Math.sin(time * 4) * 0.03;
     ctx.save(); ctx.translate(0, by); ctx.scale(pulse, pulse);
-    ctx.fillStyle = UI.goldDark; ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2 + 5, bw, bh, 20); ctx.fill();
-    const bg = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2); bg.addColorStop(0, "#FFE27A"); bg.addColorStop(1, "#F5A623");
-    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 20); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = UI.ink; ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.roundRect(-bw / 2 + 10, -bh / 2 + 5, bw - 20, bh * 0.28, 10); ctx.fill();
-    text(T(levelIdx + 1 < LEVELS.length ? "next" : "levels"), 0, 1, 26, "#ffffff");
+    goldPill(0, 0, bw, bh, T(levelIdx + 1 < LEVELS.length ? "next" : "home"));
     ctx.restore();
     ctx.restore();
     winPanel.btn = { x: cx, y: cy + by * s, w: bw * s, h: bh * s };
@@ -1110,49 +1427,611 @@
     ctx.fillText("👇", v.x, v.y + v.lift - G.bh * 0.68 + bob);
   }
 
-  // ---------- Bölüm seçme ekranı ----------
-  function levelNodes() {
-    const cols = 5, gap = Math.min(G.gw / cols, 78);
-    const x0 = G.gx + G.gw / 2 - ((cols - 1) / 2) * gap;
-    const y0 = G.top + 120 - levelsScroll;
-    return LEVELS.map((lv, i) => ({ i, x: x0 + (i % cols) * gap, y: y0 + Math.floor(i / cols) * gap * 1.12, r: gap * 0.34 }));
+  // ---------- Dokunma alanları (ana ekran ve pencereler) ----------
+  // Çizerken kaydedilir; o anki dönüşümden ekran koordinatına çevrilir.
+  let hits = [];
+  function addHit(x, y, w, h, fn) { // (x, y) merkez
+    const m = ctx.getTransform();
+    const sx = (m.a * x + m.c * y + m.e) / DPR, sy = (m.b * x + m.d * y + m.f) / DPR;
+    hits.push({ x: sx, y: sy, w: (w * m.a) / DPR, h: (h * m.d) / DPR, fn });
   }
-  function drawLevels() {
-    drawBackground();
-    ctx.fillStyle = "rgba(10,6,30,0.35)"; ctx.fillRect(0, 0, W, H);
-    for (const n of levelNodes()) {
-      if (n.y < -60 || n.y > H + 60) continue;
-      const open = n.i < progress.unlocked, done = progress.done[n.i], cur = n.i === levelIdx;
-      const lv = LEVELS[n.i];
-      ctx.save(); ctx.translate(n.x, n.y);
-      if (cur) ctx.scale(1 + Math.sin(time * 4) * 0.05, 1 + Math.sin(time * 4) * 0.05);
-      ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.arc(0, 4, n.r, 0, Math.PI * 2); ctx.fill();
-      const g = ctx.createLinearGradient(0, -n.r, 0, n.r);
-      if (!open) { g.addColorStop(0, "#3d3352"); g.addColorStop(1, "#272036"); }
-      else if (done) { g.addColorStop(0, "#FFE27A"); g.addColorStop(1, "#E89B1C"); }
-      else { g.addColorStop(0, "#7a42a8"); g.addColorStop(1, "#43205f"); }
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, n.r, 0, Math.PI * 2); ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = lv.tag ? TAGS[lv.tag].color : open ? UI.gold : "#5a4d70"; ctx.stroke();
-      if (open) text(String(n.i + 1), 0, 1, n.r * 0.8, done ? "#ffffff" : UI.goldLight);
-      else { ctx.fillStyle = "#8c80a6"; ctx.beginPath(); ctx.roundRect(-n.r * 0.28, -n.r * 0.05, n.r * 0.56, n.r * 0.42, 3); ctx.fill(); ctx.strokeStyle = "#8c80a6"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -n.r * 0.08, n.r * 0.2, Math.PI, 0); ctx.stroke(); }
-      ctx.restore();
-      if (lv.tag) text(T(lv.tag), n.x, n.y + n.r + 10, 10, TAGS[lv.tag].color);
+  let toast = null;
+  function showToast(msg) { toast = { msg, t: 0 }; }
+  function drawToast(dt) {
+    if (!toast) return;
+    toast.t += dt;
+    if (toast.t > 2) { toast = null; return; }
+    const a = Math.min(1, toast.t / 0.15, (2 - toast.t) / 0.3);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.font = `400 17px ${FONT}`;
+    // uzun mesaj ekrana sığsın diye satırlara bölünür
+    const lines = wrapLines(toast.msg, Math.min(W, G.gw) - 80);
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 44, h = 22 + lines.length * 22, x = W / 2, y = H * 0.62 - (1 - a) * 10;
+    ctx.fillStyle = "rgba(20,10,45,0.92)"; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
+    ctx.strokeStyle = UI.gold; ctx.lineWidth = 2; ctx.stroke();
+    lines.forEach((l, k) => text(l, x, y + 1 + (k - (lines.length - 1) / 2) * 22, 17, UI.cream));
+    ctx.restore();
+  }
+
+  // ---------- Küçük çizimler ----------
+  function drawGear(x, y, r) {
+    ctx.save(); ctx.translate(x, y); ctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const a0 = (k / 8) * Math.PI * 2;
+      ctx.arc(0, 0, r, a0 - 0.2, a0 + 0.2); ctx.arc(0, 0, r * 0.74, a0 + 0.36, a0 + Math.PI / 4 - 0.36);
     }
-    ctx.fillStyle = "rgba(21,26,62,0.92)"; ctx.fillRect(0, 0, W, G.top + 70);
-    text(T("book"), G.gx + G.gw / 2, G.top + 36, 26, UI.goldLight);
-    roundButton({ x: G.gx + 32, y: G.top + 36, r: 21 }, "undo");
-    // dil düğmesi
-    const lb = langBtn();
-    ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.roundRect(lb.x - lb.w / 2, lb.y - lb.h / 2 + 3, lb.w, lb.h, lb.h / 2); ctx.fill();
-    ctx.fillStyle = "#4a2470"; ctx.beginPath(); ctx.roundRect(lb.x - lb.w / 2, lb.y - lb.h / 2, lb.w, lb.h, lb.h / 2); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = UI.gold; ctx.stroke();
-    text(lang === "en" ? "EN" : "TR", lb.x, lb.y + 1, 17, UI.cream);
+    ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
-  function langBtn() { return { x: G.gx + G.gw - 40, y: G.top + 36, w: 54, h: 36 }; }
+  function drawHeart(x, y, r) {
+    ctx.save(); ctx.translate(x, y);
+    const g = ctx.createLinearGradient(0, -r, 0, r); g.addColorStop(0, "#FF7A8F"); g.addColorStop(1, "#C21E3A");
+    ctx.beginPath(); ctx.moveTo(0, r * 0.85);
+    ctx.bezierCurveTo(-r * 1.25, -r * 0.05, -r * 0.6, -r * 1.05, 0, -r * 0.4);
+    ctx.bezierCurveTo(r * 0.6, -r * 1.05, r * 1.25, -r * 0.05, 0, r * 0.85);
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "#6e0f22"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.beginPath(); ctx.ellipse(-r * 0.4, -r * 0.35, r * 0.2, r * 0.13, -0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function drawCoin(x, y, r) {
+    ctx.save(); ctx.translate(x, y);
+    const g = ctx.createLinearGradient(0, -r, 0, r); g.addColorStop(0, "#FFF2A8"); g.addColorStop(0.5, "#F5BE2E"); g.addColorStop(1, "#B9780C");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#8a520c"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = r * 0.12; ctx.beginPath(); ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2); ctx.stroke();
+    drawStar(0, 0, r * 0.42, "#FFF6CF", 0);
+    ctx.restore();
+  }
+  // Avatar: büyücünün yüzü, altın çerçeveli daire
+  function drawAvatar(x, y, r, mood) {
+    glossyShape(circlePath(x, y, r), "#6a3596", "#2a1446", Math.max(3, r * 0.12), 0.25);
+    const img = ART.wizard;
+    if (mood === "sad" && ART.portrait_sad) { // tıkanınca: üzgün büyücü (renkleri diğer görsellere eşitlendi)
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 0.86, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(ART.portrait_sad, x - r * 0.95, y - r * 0.9, r * 1.9, r * 1.9);
+      ctx.restore();
+    } else if (img) {
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 0.86, 0, Math.PI * 2); ctx.clip();
+      const sw = img.width * 0.62, sx = img.width * 0.2, sy = img.height * 0.08;
+      ctx.drawImage(img, sx, sy, sw, sw, x - r * 0.95, y - r * 0.9, r * 1.9, r * 1.9);
+      ctx.restore();
+    }
+  }
+  // Gösterge hapı (Cropi'deki gibi): koyu zemin + soldan taşan ikon + değer + artı rozeti
+  function statPill(x, y, icon, value, onPlus) {
+    const w = 76, h = 30;
+    ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.roundRect(x + 2, y - h / 2 + 3, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = "#b8790f"; ctx.beginPath(); ctx.roundRect(x - 2, y - h / 2 - 2, w + 4, h + 4, h / 2 + 2); ctx.fill();
+    const g = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2); g.addColorStop(0, "#2a1650"); g.addColorStop(1, "#160b30");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y - h / 2, w, h, h / 2); ctx.fill();
+    text(String(value), x + w / 2 + 8, y + 1, 16, "#ffffff");
+    if (icon === "coin") drawCoin(x + 2, y, 17); else drawHeart(x + 2, y + 1, 16);
+    if (onPlus) {
+      const px = x + w - 2, py = y + 13;
+      glossyShape(circlePath(px, py, 10), "#9b5fd6", "#4b2272", 2, 0.4);
+      ctx.fillStyle = "#fff"; ctx.fillRect(px - 5, py - 1.6, 10, 3.2); ctx.fillRect(px - 1.6, py - 5, 3.2, 10);
+      addHit(px, py, 30, 30, onPlus);
+    }
+    addHit(x + w / 2, y, w + 20, h + 10, onPlus || (() => {}));
+  }
+
+  // ---------- Ana ekran: üst bar + büyücü + Oyna ----------
+  // ---------- Ana ekran alt barı (Cropi'deki gibi): Market | Ana Ekran | Lig ----------
+  const NAV_H = 72, LEAGUE_LEVEL = 21;
+  const P = (fn, x, y, w, h) => ((fn.box = { x, y, w, h }), fn);
+  function navIcon(kind, x, y, s) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s / 60, s / 60);
+    if (kind === "home") { // ev: kırmızı çatı, krem duvar, ahşap kapı
+      glossyShape(P((i) => { ctx.beginPath(); ctx.roundRect(-20 + i, -6 + i, 40 - i * 2, 30 - i * 2, 4); }, -20, -6, 40, 30), "#fff3d6", "#e8c890", 3, 0.2);
+      glossyShape(P((i) => { ctx.beginPath(); ctx.moveTo(-28 + i * 1.5, -2 - i * 0.3); ctx.lineTo(0, -28 + i * 1.5); ctx.lineTo(28 - i * 1.5, -2 - i * 0.3); ctx.closePath(); }, -28, -28, 56, 28), "#ff7a5c", "#c8261b", 3, 0.35);
+      glossyShape(P((i) => { ctx.beginPath(); ctx.roundRect(-7 + i, 6 + i, 14 - i * 2, 18 - i * 2, [7, 7, 1, 1]); }, -7, 6, 14, 18), "#b9773a", "#7a4519", 2, 0.2);
+    } else if (kind === "market") { // dükkan: çizgili tente + altın yığını
+      glossyShape(P((i) => { ctx.beginPath(); ctx.roundRect(-22 + i, -4 + i, 44 - i * 2, 28 - i * 2, 4); }, -22, -4, 44, 28), "#fff3d6", "#e8c890", 3, 0.2);
+      for (let k = 0; k < 4; k++) glossyShape(P((i) => { ctx.beginPath(); ctx.roundRect(-26 + k * 13 + i, -22 + i, 13 - i * 2, 18 - i * 2, [2, 2, 7, 7]); }, -26 + k * 13, -22, 13, 18), k % 2 ? "#ffffff" : "#ff7a5c", k % 2 ? "#ddd" : "#c8261b", 2, 0.3);
+      drawCoin(-7, 12, 9); drawCoin(8, 12, 9); drawCoin(0, 4, 9);
+    } else { // lig: altın kupa
+      glossyShape(P((i) => { ctx.beginPath(); ctx.moveTo(-20 + i, -24 + i); ctx.lineTo(20 - i, -24 + i); ctx.quadraticCurveTo(20 - i, 4 - i, 0, 8 - i); ctx.quadraticCurveTo(-20 + i, 4 - i, -20 + i, -24 + i); ctx.closePath(); }, -20, -24, 40, 32), "#FFE27A", "#E89B1C", 3, 0.4);
+      ctx.strokeStyle = "#E89B1C"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(-20, -14, 8, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(20, -14, 8, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+      glossyShape(P((i) => { ctx.beginPath(); ctx.roundRect(-4 + i, 6 + i, 8 - i * 2, 10 - i * 2, 2); }, -4, 6, 8, 10), "#FFE27A", "#E89B1C", 2, 0.3);
+      glossyShape(P((i) => { ctx.beginPath(); ctx.roundRect(-14 + i, 15 + i, 28 - i * 2, 9 - i * 2, 3); }, -14, 15, 28, 9), "#b9773a", "#7a4519", 2, 0.2);
+    }
+    ctx.restore();
+  }
+  function drawBottomNav() {
+    const h = NAV_H + SAFE.b, y0 = H - h;
+    const g = ctx.createLinearGradient(0, y0, 0, H); g.addColorStop(0, "#5a2f8c"); g.addColorStop(1, "#2c1650");
+    ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(0, y0 - 6, W, 6);
+    ctx.fillStyle = g; ctx.fillRect(0, y0, W, h);
+    ctx.fillStyle = "#f3cf6a"; ctx.fillRect(0, y0, W, 4);
+    const segW = G.gw / 3, cx = G.gx + G.gw / 2;
+    ctx.fillStyle = "rgba(170,120,230,0.5)"; ctx.fillRect(cx - segW / 2, y0 + 4, segW, h - 4);
+    ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(cx - segW / 2 - 1, y0 + 4, 2, h - 4); ctx.fillRect(cx + segW / 2 - 1, y0 + 4, 2, h - 4);
+    const leagueOpen = (progress.current || 0) >= LEAGUE_LEVEL - 1;
+    const tabs = [
+      { kind: "market", x: cx - segW, fn: () => openShop() },
+      { kind: "home", x: cx, active: true },
+      { kind: "league", x: cx + segW, fn: () => { Sound.click(); showToast(leagueOpen ? T("comingSoon") : T("leagueLocked", LEAGUE_LEVEL)); } },
+    ];
+    tabs.forEach((t) => {
+      const iy = t.active ? y0 + 4 : y0 + NAV_H / 2, sz = t.active ? 64 : 46;
+      navIcon(t.kind, t.x, iy + (t.active ? Math.sin(time * 2) * 2 : 0), sz);
+      if (t.active) text(T("navHome"), t.x, y0 + NAV_H - 16, 16, "#ffffff");
+      if (t.kind === "league" && !leagueOpen) { // kilit rozeti
+        const lx = t.x + 18, ly = iy + 12;
+        glossyShape(circlePath(lx, ly, 11), "#6b4a2a", "#3f230d", 2, 0.2);
+        ctx.fillStyle = "#e8dcc8"; ctx.fillRect(lx - 5, ly - 1, 10, 7);
+        ctx.strokeStyle = "#e8dcc8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx, ly - 2, 3.5, Math.PI, 0); ctx.stroke();
+      }
+      if (t.fn) addHit(t.x, y0 + NAV_H / 2, segW, NAV_H, t.fn);
+    });
+  }
+  function playBtn() {
+    const w = Math.min(G.gw * 0.62, 260), h = 78;
+    return { x: G.gx + G.gw / 2, y: Math.min(G.top + (H - G.top) * 0.8, H - SAFE.b - NAV_H - 62), w, h };
+  }
+  function drawHome(dt) {
+    homeT += dt;
+    drawBackground(true);
+    const vg = ctx.createLinearGradient(0, 0, 0, H);
+    vg.addColorStop(0, "rgba(8,6,28,0.55)"); vg.addColorStop(0.22, "rgba(8,6,28,0)"); vg.addColorStop(0.65, "rgba(8,6,28,0)"); vg.addColorStop(1, "rgba(8,6,28,0.6)");
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    const cx = G.gx + G.gw / 2;
+    const pop = ease.back(clamp(homeT / 0.6, 0, 1));
+    // büyücü (tam boy), Oyna düğmesinin üstünde
+    const b = playBtn();
+    const wz = ART.wizard_full;
+    if (wz) {
+      const wh = Math.min((b.y - b.h / 2 - G.top - 70) * 0.72, G.gw * 0.85), ww = (wz.width / wz.height) * wh;
+      const wy = b.y - b.h / 2 - 6 - wh + Math.sin(time * 1.4) * 3;
+      ctx.save(); ctx.globalAlpha = Math.min(1, homeT / 0.4);
+      const sh = ctx.createRadialGradient(cx, wy + wh, 0, cx, wy + wh, ww * 0.45);
+      sh.addColorStop(0, "rgba(0,0,0,0.45)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sh; ctx.fillRect(cx - ww, wy + wh - 30, ww * 2, 60);
+      ctx.drawImage(wz, cx - ww / 2, wy, ww, wh);
+      ctx.restore();
+      G.homeWiz = { x: cx, y: wy + wh / 2, w: ww * 0.8, h: wh };
+    }
+    // üst bar: avatar, altın, can, ayarlar
+    const y = G.top + 34;
+    drawAvatar(G.gx + 36, y, 28);
+    addHit(G.gx + 36, y, 64, 64, () => { Sound.click(); openOverlay("profile"); });
+    statPill(G.gx + 82, y, "coin", progress.coins || 0, openShop);
+    const lv = livesTick();
+    statPill(G.gx + 182, y, "heart", livesInfinite() ? "∞" : lv, () => { Sound.click(); showToast(lv >= LIVES_MAX ? T("lives") : T("nextLife", minsToNextLife())); });
+    roundButton({ x: G.gx + G.gw - 32, y, r: 23 }, "gear");
+    addHit(G.gx + G.gw - 32, y, 56, 56, () => { Sound.click(); openOverlay("settings"); });
+    drawBottomNav();
+    if (welcomeActive()) {
+      const bx = G.gx + 44, by = G.top + 118;
+      const bob = Math.sin(time * 3) * 3;
+      glossyShape(circlePath(bx, by + bob, 32), "#ff7a5c", "#c8261b", 4, 0.45);
+      coinPile(bx - 2, by + bob + 6, 2);
+      ctx.save(); ctx.translate(bx + 18, by + bob - 18); ctx.rotate(0.25);
+      glossyShape(pillPath(0, 0, 40, 20), "#FFE27A", "#EE9A1A", 2, 0.4); text("x5", 0, 1, 13, "#ffffff"); ctx.restore();
+      ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.beginPath(); ctx.roundRect(bx - 40, by + 34, 80, 22, 11); ctx.fill();
+      text(welcomeLeft(), bx, by + 45, 13, "#ffffff");
+      addHit(bx, by + 8, 84, 100, () => { Sound.click(); openOverlay("welcome"); });
+      if (!progress.welcome.shown && homeT > 0.8 && !overlay) { progress.welcome.shown = true; save(); openOverlay("welcome"); }
+    }
+    const done = progress.current >= LEVELS.length;
+    if (done) {
+      text(T("allDone"), cx, b.y - 14, 24, UI.goldLight);
+      text(T("comingSoon"), cx, b.y + 20, 17, UI.cream);
+      return;
+    }
+    const s = pop * (1 + Math.sin(time * 3) * 0.03);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(s, s);
+    goldPill(0, 0, b.w, b.h, T("play"), T("level", progress.current + 1));
+    addHit(0, 0, b.w + 20, b.h + 20, () => {
+      if (livesTick() <= 0) { Sound.nope(); showToast(T("noLives", minsToNextLife())); return; }
+      Sound.click(); startLevel(progress.current);
+    });
+    ctx.restore();
+  }
+
+  // ---------- Pencereler: ayarlar (tam sayfa / oyun içi), profil, silme onayı ----------
+  let overlay = null; // { kind, t }
+  function openOverlay(kind) { overlay = { kind, t: 0 }; }
+  function closeOverlay() { Sound.click(); overlay = overlay && overlay.back ? Object.assign(overlay.back, { t: 1 }) : null; }
+  function openShop() { Sound.click(); overlay = { kind: "shop", t: 0, back: overlay }; }
+
+  // Cropi'deki sayfa iskeleti: koyu zemin, altın şeritli başlık çubuğu, başlık, kırmızı ✕.
+  // İçerik 480 birim genişlikte tasarlandı, ekrana ölçeklenir.
+  function pageFrame(title) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#1d1442"); g.addColorStop(1, "#120b2c");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(255,255,255,0.025)";
+    for (let x = G.gx + 24; x < G.gx + G.gw; x += 48) ctx.fillRect(x, 0, 2, H);
+    const barH = G.top + 64;
+    const bg = ctx.createLinearGradient(0, 0, 0, barH);
+    bg.addColorStop(0, "#5a2c86"); bg.addColorStop(1, "#38195c");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, barH);
+    ctx.fillStyle = "#F2B735"; ctx.fillRect(0, barH - 4, W, 4);
+    ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(0, barH, W, 6);
+    text(title, G.gx + G.gw / 2, G.top + 32, 30, UI.goldLight);
+    closeButton(G.gx + G.gw - 32, G.top + 32, 20);
+    return barH;
+  }
+  function closeButton(x, y, r) {
+    glossyShape(circlePath(x, y, r), "#ff6b6b", "#b3202e", Math.max(2, r * 0.14), 0.45);
+    ctx.save(); ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.22; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x - r * 0.35, y - r * 0.35); ctx.lineTo(x + r * 0.35, y + r * 0.35); ctx.moveTo(x + r * 0.35, y - r * 0.35); ctx.lineTo(x - r * 0.35, y + r * 0.35); ctx.stroke();
+    ctx.restore();
+    addHit(x, y, r * 2 + 16, r * 2 + 16, closeOverlay);
+  }
+  function section(y, h, w) {
+    w = w || 432;
+    ctx.fillStyle = "rgba(8,4,24,0.45)"; ctx.beginPath(); ctx.roundRect(-w / 2, y, w, h, 18); ctx.fill();
+    ctx.strokeStyle = "rgba(242,183,53,0.55)"; ctx.lineWidth = 2; ctx.stroke();
+  }
+  const BTN = { purple: ["#9b5fd6", "#4b2272"], blue: ["#4fa3ff", "#1f5fc4"], red: ["#ff6b6b", "#b3202e"], gold: ["#FFE27A", "#EE9A1A"] };
+  function uiButton(x, y, w, h, label, color, fn, size) {
+    const c = BTN[color];
+    glossyShape(pillPath(x, y, w, h), c[0], c[1], Math.max(3, h * 0.07), 0.4);
+    text(label, x, y + 1, size || Math.min(20, h * 0.36), "#ffffff");
+    addHit(x, y, w, h, fn);
+  }
+  // Anahtar: üstte etiket, altında AÇIK/KAPALI düğmesi
+  function toggle(x, y, key, label) {
+    const on = key === "sound" ? !Sound.muted : !!settings[key];
+    text(label, x, y - 26, 16, UI.cream);
+    const w = 92, h = 36;
+    glossyShape(pillPath(x, y, w, h), on ? "#FFE27A" : "#7d6f98", on ? "#E89B1C" : "#4a3f63", 3, 0.35);
+    const kx = on ? x + w / 2 - h / 2 : x - w / 2 + h / 2;
+    ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.arc(kx, y + 2, h / 2 - 4, 0, Math.PI * 2); ctx.fill();
+    const kg = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2); kg.addColorStop(0, "#fffaf0"); kg.addColorStop(1, "#d9cbb0");
+    ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(kx, y, h / 2 - 5, 0, Math.PI * 2); ctx.fill();
+    text(T(on ? "on" : "off"), on ? x - 12 : x + 12, y + 1, 13, "#ffffff");
+    addHit(x, y, w + 10, h + 10, () => {
+      if (key === "sound") Sound.toggle(); else { settings[key] = !settings[key]; saveSettings(); }
+      if (key === "vibration" && settings.vibration) buzz(20);
+      Sound.click();
+    });
+  }
+  function toggles(y, w) { // 178 birim yüksekliğinde bölüm
+    section(y, 178, w);
+    toggle(-130, y + 62, "music", T("music"));
+    toggle(0, y + 62, "sound", T("sound"));
+    toggle(130, y + 62, "vibration", T("vibration"));
+    toggle(0, y + 140, "notifications", T("notifications"));
+  }
+  function designScale() { return Math.min(1, G.gw / 480, (H - G.top - 70) / 760); }
+
+  function drawSettingsPage() {
+    const barH = pageFrame(T("settings"));
+    const k = designScale();
+    ctx.save(); ctx.translate(G.gx + G.gw / 2, barH); ctx.scale(k, k);
+    let y = 24;
+    toggles(y); y += 178 + 24;
+    uiButton(0, y + 29, 396, 58, T("support"), "purple", () => { Sound.click(); showToast(T("soon")); }); y += 58 + 16;
+    uiButton(0, y + 29, 396, 58, T("restore"), "purple", () => { Sound.click(); showToast(T("soon")); }); y += 58 + 24;
+    section(y, 150);
+    const hw = (396 - 52) / 2 + 26;
+    uiButton(-hw / 2 - 6, y + 40, hw, 52, T("changeName"), "purple", changeName, 17);
+    uiButton(hw / 2 + 6, y + 40, hw, 52, T("privacy"), "purple", () => { Sound.click(); showToast(T("soon")); }, 17);
+    uiButton(0, y + 108, 400, 52, T("language"), "blue", () => {
+      Sound.click(); lang = lang === "tr" ? "en" : "tr"; settings.lang = lang; saveSettings();
+    });
+    y += 150 + 22;
+    uiButton(0, y + 29, 396, 58, T("deleteProgress"), "red", () => { Sound.click(); overlay = { kind: "delete", t: 0, back: "settings" }; });
+    y += 58 + 30;
+    if (ART.wizard) drawAvatar(0, y + 40, 40);
+    text("v0.1", 0, y + 96, 13, "#cbb8ee");
+    ctx.restore();
+  }
+  function changeName() {
+    Sound.click();
+    const n = window.prompt(T("namePrompt"), settings.name || T("defaultName"));
+    if (n != null && n.trim()) { settings.name = n.trim().slice(0, 16); saveSettings(); }
+  }
+  function drawProfilePage() {
+    const barH = pageFrame(T("profile"));
+    const k = designScale();
+    ctx.save(); ctx.translate(G.gx + G.gw / 2, barH); ctx.scale(k, k);
+    let y = 24;
+    section(y, 150);
+    drawAvatar(-140, y + 75, 52);
+    ctx.save(); ctx.textAlign = "left";
+    text(settings.name || T("defaultName"), -70, y + 55, 28, "#ffffff", "left");
+    ctx.restore();
+    uiButton(10, y + 105, 150, 44, T("changeName"), "purple", changeName, 15);
+    y += 150 + 24;
+    section(y, 170);
+    const done = Object.keys(progress.done).length;
+    const stat = (x, label, value, icon) => {
+      text(label, x, y + 40, 17, UI.cream);
+      if (icon) drawCoin(x - 40, y + 100, 18);
+      text(String(value), icon ? x + 10 : x, y + 100, 40, UI.goldLight);
+    };
+    stat(-105, T("levelsDone"), done);
+    stat(105, T("coins"), progress.coins || 0, true);
+    ctx.restore();
+  }
+  // Oyun içi küçük pencere (oyunu durdurur): anahtarlar + Ana Ekran
+  function drawSettingsPopup() {
+    ctx.fillStyle = "rgba(8,4,24,0.6)"; ctx.fillRect(0, 0, W, H);
+    addHit(W / 2, H / 2, W * 2, H * 2, () => {}); // arkaya dokunulmasın
+    const k = designScale(), pw = 430, ph = 380;
+    const p = ease.back(Math.min(1, overlay.t / 0.3));
+    ctx.save(); ctx.translate(G.gx + G.gw / 2, H * 0.46); ctx.scale(k * p, k * p);
+    const panel = (inset) => { ctx.beginPath(); ctx.roundRect(-pw / 2 + inset, -ph / 2 + inset, pw - inset * 2, ph - inset * 2, 28 - inset); };
+    panel.box = { x: -pw / 2, y: -ph / 2, w: pw, h: ph };
+    glossyShape(panel, "#4a2474", "#1e0f3a", 7, 0.12);
+    text(T("settings"), 0, -ph / 2 + 40, 30, UI.goldLight);
+    ctx.restore();
+    ctx.save(); ctx.translate(G.gx + G.gw / 2, H * 0.46); ctx.scale(k * p, k * p);
+    closeButton(pw / 2 - 10, -ph / 2 + 10, 18);
+    toggles(-ph / 2 + 74, 400);
+    uiButton(0, ph / 2 - 56, 300, 58, T("homeBtn"), "gold", leaveLevel);
+    ctx.restore();
+  }
+  // Bölümden çıkmak vazgeçmek demek (Royal Match'teki gibi): hamle yapıldıysa 1 can gider, önce sorulur.
+  // Hiç hamle yapılmadıysa ya da bölüm bittiyse can gitmez.
+  function leaveLevel() {
+    Sound.click();
+    if (screen === "game" && !finale && !winPanel && history.length > 0) { overlay = { kind: "quit", t: 0 }; return; }
+    overlay = null; goHome();
+  }
+  function drawQuitDialog() {
+    ctx.fillStyle = "rgba(8,4,24,0.7)"; ctx.fillRect(0, 0, W, H);
+    addHit(W / 2, H / 2, W * 2, H * 2, () => {});
+    const k = designScale(), pw = 420, ph = 300;
+    const p = ease.back(Math.min(1, overlay.t / 0.3));
+    ctx.save(); ctx.translate(G.gx + G.gw / 2, H * 0.45); ctx.scale(k * p, k * p);
+    const panel = (inset) => { ctx.beginPath(); ctx.roundRect(-pw / 2 + inset, -ph / 2 + inset, pw - inset * 2, ph - inset * 2, 28 - inset); };
+    panel.box = { x: -pw / 2, y: -ph / 2, w: pw, h: ph };
+    glossyShape(panel, "#4a2474", "#1e0f3a", 7, 0.12);
+    drawAvatar(0, -ph / 2 + 4, 46, "sad");
+    text(T("quitTitle"), 0, -ph / 2 + 78, 28, "#ffffff");
+    ctx.font = `400 17px ${FONT}`;
+    wrapLines(T("quitBody"), pw - 60).forEach((ln, i) => text(ln, 0, -ph / 2 + 118 + i * 24, 17, UI.cream));
+    drawHeart(0, ph / 2 - 120, 18); text("-1", 30, ph / 2 - 120, 20, "#ff8a8a");
+    uiButton(-100, ph / 2 - 52, 170, 56, T("keepPlaying"), "blue", () => { Sound.click(); overlay = null; });
+    uiButton(100, ph / 2 - 52, 170, 56, T("quitBtn"), "red", () => { Sound.click(); loseLife(); overlay = null; goHome(); });
+    ctx.restore();
+  }
+  function drawDeleteDialog() {
+    ctx.fillStyle = "rgba(8,4,24,0.7)"; ctx.fillRect(0, 0, W, H);
+    addHit(W / 2, H / 2, W * 2, H * 2, () => {});
+    const k = designScale(), pw = 420, ph = 280;
+    const p = ease.back(Math.min(1, overlay.t / 0.3));
+    ctx.save(); ctx.translate(G.gx + G.gw / 2, H * 0.45); ctx.scale(k * p, k * p);
+    const panel = (inset) => { ctx.beginPath(); ctx.roundRect(-pw / 2 + inset, -ph / 2 + inset, pw - inset * 2, ph - inset * 2, 28 - inset); };
+    panel.box = { x: -pw / 2, y: -ph / 2, w: pw, h: ph };
+    glossyShape(panel, "#4a2474", "#1e0f3a", 7, 0.12);
+    text(T("sureTitle"), 0, -ph / 2 + 48, 30, "#ff8a8a");
+    ctx.font = `400 18px ${FONT}`;
+    wrapLines(T("sureBody"), pw - 60).forEach((ln, i) => text(ln, 0, -12 + i * 24, 18, UI.cream));
+    uiButton(-100, ph / 2 - 52, 170, 56, T("cancel"), "blue", () => { Sound.click(); overlay = { kind: "settings", t: 1 }; });
+    uiButton(100, ph / 2 - 52, 170, 56, T("delete"), "red", () => {
+      Sound.click();
+      progress = { done: {}, current: 0, coins: 0 }; save();
+      settings.name = ""; saveSettings();
+      overlay = null; goHome(); startLevel(0); screen = "home";
+    });
+    ctx.restore();
+  }
+  // Devam: boş bir şişe eklenir (geçmişteki durumlara da, geri alma bozulmasın)
+  function addEmptyBottle() {
+    state.b.push([]); state.corked.push(false);
+    for (const h of history) { h.b.push([]); h.corked.push(false); }
+    level = Object.assign({}, level, { bottles: level.bottles.concat([""]) });
+    const v = newView(); views.push(v);
+    layoutBottles();
+    const k = views.length - 1;
+    syncVis(k);
+    v.alpha = 0; v.busy++;
+    const y0 = v.hy;
+    anim(420, (p) => { v.alpha = Math.min(1, p * 2); v.y = y0 - (1 - ease.back(p)) * G.bh * 0.3; }, () => { v.busy--; v.y = v.hy; v.alpha = 1; });
+    spawnPuf(v.hx, v.hy - G.bh * 0.2, "#c9b8ff");
+    Sound.puf && Sound.puf(0);
+  }
+  // Cropi'deki tıkanma penceresi: üstte maskot rozeti, başlık, açıklama, altınla devam, vazgeç (-1 can)
+  function drawStuckPopup() {
+    ctx.fillStyle = "rgba(8,4,24,0.65)"; ctx.fillRect(0, 0, W, H);
+    addHit(W / 2, H / 2, W * 2, H * 2, () => {});
+    const k = designScale(), pw = 380, ph = 310;
+    const p = ease.back(Math.min(1, overlay.t / 0.3));
+    const shake = overlay.shakeT > 0 ? Math.sin(overlay.shakeT * 60) * 8 * overlay.shakeT : 0;
+    if (overlay.shakeT > 0) overlay.shakeT = Math.max(0, overlay.shakeT - 1 / 60);
+    ctx.save(); ctx.translate(G.gx + G.gw / 2 + shake, H * 0.48); ctx.scale(k * p, k * p);
+    const panel = (inset) => { ctx.beginPath(); ctx.roundRect(-pw / 2 + inset, -ph / 2 + inset, pw - inset * 2, ph - inset * 2, 28 - inset); };
+    panel.box = { x: -pw / 2, y: -ph / 2, w: pw, h: ph };
+    glossyShape(panel, "#4a2474", "#1e0f3a", 7, 0.12);
+    drawAvatar(0, -ph / 2 + 4, 50, "sad");
+    text(T("stuckTitle"), 0, -ph / 2 + 82, 30, "#ffffff");
+    text(T("stuckBody"), 0, -ph / 2 + 120, 16, "#f3e3ff");
+    const price = STUCK_PRICES[Math.min(stuckCount, STUCK_PRICES.length - 1)];
+    const by = -ph / 2 + 186, bw = pw - 56;
+    glossyShape(pillPath(0, by, bw, 54), "#4fa3ff", "#1f5fc4", 4, 0.4);
+    const label = T("continueGold", price);
+    ctx.font = `400 18px ${FONT}`;
+    const tw = ctx.measureText(label).width, total = 24 + 6 + tw;
+    drawCoin(-total / 2 + 12, by, 12);
+    text(label, -total / 2 + 30 + tw / 2, by + 1, 18, "#ffffff");
+    addHit(0, by, bw, 54, () => {
+      if ((progress.coins || 0) < price) { openShop(); return; } // altın yetmiyorsa altın penceresi
+      Sound.click();
+      progress.coins -= price; save();
+      stuckCount++;
+      overlay = null;
+      addEmptyBottle();
+      showToast(T("extraBottle"));
+    });
+    const gy = -ph / 2 + 252;
+    const left = Math.max(0, livesTick() - 1);
+    uiButton(0, gy, bw, 46, T("giveUp", left), "red", () => {
+      Sound.click();
+      loseLife();
+      overlay = null;
+      if (livesTick() > 0) startLevel(levelIdx);
+      else { goHome(); showToast(T("noLives", minsToNextLife())); }
+    }, 16);
+    ctx.restore();
+  }
+  // Altın penceresi (Cropi'deki satın alma penceresi gibi): başlık, ✕, altın paketleri satır satır
+  function drawWelcomePopup() {
+    ctx.fillStyle = "rgba(8,4,24,0.65)"; ctx.fillRect(0, 0, W, H);
+    addHit(W / 2, H / 2, W * 2, H * 2, () => {});
+    if (!welcomeActive()) { overlay = null; return; }
+    const k = designScale(), pw = 380, ph = 380;
+    const p = ease.back(Math.min(1, overlay.t / 0.3));
+    ctx.save(); ctx.translate(G.gx + G.gw / 2, H * 0.47); ctx.scale(k * p, k * p);
+    const panel = (inset) => { ctx.beginPath(); ctx.roundRect(-pw / 2 + inset, -ph / 2 + inset, pw - inset * 2, ph - inset * 2, 28 - inset); };
+    panel.box = { x: -pw / 2, y: -ph / 2, w: pw, h: ph };
+    glossyShape(panel, "#4a2474", "#1e0f3a", 7, 0.12);
+    // kırmızı başlık şeridi
+    glossyShape(pillPath(0, -ph / 2 + 8, pw - 40, 58), "#ff6b5c", "#c8261b", 4, 0.4);
+    text(T("welcomeTitle"), 0, -ph / 2 + 9, 28, "#ffffff");
+    closeButton(pw / 2 - 8, -ph / 2 + 4, 18);
+    // içerik: altın + sınırsız can
+    const iy = -ph / 2 + 120;
+    ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.roundRect(-pw / 2 + 24, iy - 52, pw - 48, 104, 18); ctx.fill();
+    coinPile(-80, iy - 6, 4);
+    text(WELCOME.coins.toLocaleString(lang === "tr" ? "tr-TR" : "en-US"), -80, iy + 34, 22, "#ffffff");
+    drawHeart(80, iy - 8, 26);
+    text("∞", 80, iy - 8, 20, "#ffffff");
+    text(T("welcomeLives"), 80, iy + 34, 22, "#ffffff");
+    text("+", 0, iy - 4, 30, UI.goldLight);
+    // değer rozeti ve süre
+    ctx.save(); ctx.translate(pw / 2 - 52, iy - 62); ctx.rotate(0.2);
+    glossyShape(pillPath(0, 0, 96, 32), "#FFE27A", "#EE9A1A", 3, 0.45); text(T("welcomeValue"), 0, 1, 15, "#ffffff"); ctx.restore();
+    text(T("welcomeEnds", welcomeLeft()), 0, iy + 82, 16, "#ffffff");
+    // fiyat butonu
+    const by = ph / 2 - 56;
+    const pulse = 1 + Math.sin(time * 4) * 0.03;
+    ctx.save(); ctx.translate(0, by); ctx.scale(pulse, pulse);
+    goldPill(0, 0, 220, 60, lang === "tr" ? WELCOME.tr : WELCOME.en);
+    ctx.restore();
+    addHit(0, by, 230, 70, buyWelcome);
+    ctx.restore();
+  }
+  function coinPile(x, y, n) {
+    const spots = [[0, 0], [-12, 6], [12, 6], [0, -10]].slice(0, n);
+    for (const [dx, dy] of spots.reverse()) drawCoin(x + dx, y + dy, 16);
+  }
+  function drawShopPopup() {
+    ctx.fillStyle = "rgba(8,4,24,0.65)"; ctx.fillRect(0, 0, W, H);
+    addHit(W / 2, H / 2, W * 2, H * 2, () => {});
+    const k = designScale(), pw = 380, rowH = 82, ph = 96 + COIN_PACKS.length * (rowH + 12) + 40;
+    const p = ease.back(Math.min(1, overlay.t / 0.3));
+    ctx.save(); ctx.translate(G.gx + G.gw / 2, H * 0.48); ctx.scale(k * p, k * p);
+    const panel = (inset) => { ctx.beginPath(); ctx.roundRect(-pw / 2 + inset, -ph / 2 + inset, pw - inset * 2, ph - inset * 2, 28 - inset); };
+    panel.box = { x: -pw / 2, y: -ph / 2, w: pw, h: ph };
+    glossyShape(panel, "#4a2474", "#1e0f3a", 7, 0.12);
+    text(T("shopTitle"), 0, -ph / 2 + 44, 30, UI.goldLight);
+    closeButton(pw / 2 - 10, -ph / 2 + 10, 18);
+    COIN_PACKS.forEach((pk, i) => {
+      const ry = -ph / 2 + 96 + i * (rowH + 12) + rowH / 2;
+      ctx.fillStyle = "rgba(242,183,53,0.85)"; ctx.beginPath(); ctx.roundRect(-pw / 2 + 18, ry - rowH / 2, pw - 36, rowH, 14); ctx.fill();
+      const rg = ctx.createLinearGradient(0, ry - rowH / 2, 0, ry + rowH / 2); rg.addColorStop(0, "#2e1856"); rg.addColorStop(1, "#1a0d36");
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.roundRect(-pw / 2 + 21, ry - rowH / 2 + 3, pw - 42, rowH - 6, 12); ctx.fill();
+      coinPile(-pw / 2 + 62, ry + 2, pk.pile);
+      text(pk.coins.toLocaleString(lang === "tr" ? "tr-TR" : "en-US"), -pw / 2 + 150, ry + 1, 24, "#ffffff");
+      uiButton(pw / 2 - 92, ry, 140, 52, lang === "tr" ? pk.tr : pk.en, "purple", () => {
+        Sound.click(); buzz(20);
+        progress.coins = (progress.coins || 0) + pk.coins; save();
+        showToast("+" + pk.coins + "  (" + T("testBuy") + ")");
+        closeOverlay();
+      }, 17);
+    });
+    ctx.restore();
+  }
+  // Gizli bölüm listesi: ana ekranda büyücüye basılı tutunca açılır (değerlendirenler için kolaylık,
+  // gerçek oyunda olmayacak). Tüm bölümler açık, dokununca o bölüm başlar.
+  function drawLevelList() {
+    const barH = pageFrame(T("levelList"));
+    const cols = 5, gap = Math.min(G.gw / cols, 76), r = gap * 0.36;
+    const x0 = G.gx + G.gw / 2 - ((cols - 1) / 2) * gap;
+    const rows = Math.ceil(LEVELS.length / cols);
+    const contentH = rows * gap * 1.15 + 40;
+    const viewH = H - barH - 10;
+    overlay.maxScroll = Math.max(0, contentH - viewH);
+    overlay.scroll = clamp(overlay.scroll || 0, 0, overlay.maxScroll);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, barH + 6, W, H - barH - 6); ctx.clip();
+    LEVELS.forEach((lv, i) => {
+      const x = x0 + (i % cols) * gap, y = barH + 30 + gap * 0.5 + Math.floor(i / cols) * gap * 1.15 - overlay.scroll;
+      if (y < barH - gap || y > H + gap) return;
+      const done = progress.done[i], cur = i === progress.current;
+      const col = done ? ["#FFE27A", "#EE9A1A"] : cur ? ["#b47be6", "#5a2c86"] : ["#6c5a92", "#352a52"];
+      glossyShape(circlePath(x, y, r), col[0], col[1], Math.max(3, r * 0.13), 0.4);
+      text(String(i + 1), x, y + 1, r * 0.8, "#ffffff");
+      if (lv.tag) text(T(lv.tag), x, y + r + 10, 9, TAGS[lv.tag].color);
+      addHit(x, y, r * 2 + 8, r * 2 + 8, () => { if (overlay && overlay.dragged) return; Sound.click(); overlay = null; startLevel(i); });
+    });
+    ctx.restore();
+    closeButton(G.gx + G.gw - 32, G.top + 32, 20); // kaydırılan liste başlığın altında kalsın diye ✕ tekrar
+  }
+  function drawOverlay(dt) {
+    if (!overlay) return;
+    overlay.t += dt;
+    hits = []; // alttaki ekrana dokunulmasın
+    if (overlay.kind === "settings") drawSettingsPage();
+    else if (overlay.kind === "profile") drawProfilePage();
+    else if (overlay.kind === "popup") drawSettingsPopup();
+    else if (overlay.kind === "quit") drawQuitDialog();
+    else if (overlay.kind === "stuck") drawStuckPopup();
+    else if (overlay.kind === "levels") drawLevelList();
+    else if (overlay.kind === "welcome") drawWelcomePopup();
+    else if (overlay.kind === "shop") { if (overlay.back && overlay.back.kind === "stuck") { drawStuckPopup(); hits = []; } drawShopPopup(); }
+    else if (overlay.kind === "delete") { drawSettingsPage(); hits = []; drawDeleteDialog(); }
+  }
+
+  // ---------- Giriş (yükleme) ekranı: büyücü kazanın başında, iksir baloncukları uçuşuyor ----------
+  const loading = { t: 0, shown: 0 };
+  const GAME_NAME = "Potion Sort";
+  const SPLASH_COLORS = ["#ff5c8a", "#5ab4ff", "#7be36b", "#ffd84d", "#b77bff"];
+  function drawLoading(dt) {
+    loading.t += dt;
+    const real = artLoad.total ? artLoad.done / artLoad.total : 1;
+    loading.shown += (Math.min(real, loading.t / 2.2) - loading.shown) * Math.min(1, dt * 6); // en az ~2 sn göster
+    if (ART.splash) { // Midjourney giriş görseli
+      const im = ART.splash, sc = Math.max(W / im.width, H / im.height);
+      ctx.drawImage(im, (W - im.width * sc) / 2, (H - im.height * sc) / 2, im.width * sc, im.height * sc);
+    } else { // yer tutucu: ana ekran arka planı + sevinen büyücü + yükselen iksir baloncukları
+      drawBackground(true);
+      ctx.fillStyle = "rgba(12,4,30,0.35)"; ctx.fillRect(0, 0, W, H);
+      const cx = G.gx + G.gw / 2, gy = H * 0.74;
+      for (let k = 0; k < 14; k++) {
+        const ph = (loading.t * 0.35 + k / 14) % 1, a = k * 2.1;
+        const x = cx + Math.sin(a + ph * 4) * G.gw * 0.38, y = gy - ph * H * 0.55;
+        ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
+        const r = 6 + (k % 3) * 4, c = SPLASH_COLORS[k % SPLASH_COLORS.length];
+        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, c); g.addColorStop(1, c + "00");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      const wz = ART.wizard_happy_full || ART.wizard_full;
+      if (wz) {
+        const wh = Math.min(H * 0.48, G.gw * 1.1), ww = (wz.width / wz.height) * wh, bob = Math.sin(loading.t * 2.4) * 6;
+        ctx.drawImage(wz, cx - ww / 2, gy - wh + bob, ww, wh);
+      }
+    }
+    // oyunun adı (logo yerine)
+    const ty = G.top + H * 0.16, pulse = 1 + Math.sin(loading.t * 2) * 0.02;
+    ctx.save(); ctx.translate(G.gx + G.gw / 2, ty); ctx.scale(pulse, pulse);
+    text(GAME_NAME, 0, 0, Math.min(58, G.gw * 0.13), UI.goldLight);
+    ctx.restore();
+    // yükleme çubuğu
+    const bw = Math.min(G.gw * 0.7, 300), bh = 22, bx = G.gx + G.gw / 2, by = H - SAFE.b - 80;
+    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, bh / 2); ctx.fill();
+    const fw = Math.max(bh, (bw - 6) * loading.shown);
+    glossyShape(pillPath(bx - bw / 2 + 3 + fw / 2, by, fw, bh - 6), "#FFE27A", "#EE9A1A", 0, 0.4);
+    text(T("loading"), bx, by + 30, 15, "#ffffff");
+    if (real >= 1 && loading.shown > 0.985) { screen = "home"; homeT = 0; }
+  }
 
   function render(dt) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    if (screen === "levels") { drawLevels(); return; }
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    hits = [];
+    if (screen === "loading") { drawLoading(dt); return; }
+    if (screen === "home") { drawHome(dt); drawOverlay(dt); drawToast(dt); return; }
     drawBackground();
     drawWizard();
     drawBubble(dt);
@@ -1163,28 +2042,70 @@
     drawStreams();
     drawParticles();
     drawTopBar();
-    if (!finale) roundButton(G.btn.undo, "undo", !history.length);
     drawTutorial();
     if (winPanel) drawWinPanel();
+    drawOverlay(dt);
+    drawToast(dt);
   }
 
   // ---------- Dokunma ----------
   const hit = (b, x, y) => (x - b.x) ** 2 + (y - b.y) ** 2 <= (b.r + 10) ** 2;
 
+  // Basılı tutma (ana ekrandaki büyücü) ve bölüm listesini kaydırma
+  let press = null;
+  cv.addEventListener("pointermove", (e) => {
+    if (!press) return;
+    const dy = e.clientY - press.y;
+    if (Math.abs(dy) > 8 || Math.abs(e.clientX - press.x) > 8) press.moved = true;
+    if (overlay && overlay.kind === "levels" && press.moved) {
+      overlay.dragged = true;
+      overlay.scroll = clamp(press.s0 - dy, 0, overlay.maxScroll || 0);
+    }
+  });
+  const endPress = () => {
+    const p = press; press = null;
+    // bölüm listesinde: kaydırma değilse dokunulan bölümü aç
+    if (p && overlay && overlay.kind === "levels") {
+      overlay.dragged = false;
+      if (p.moved) return;
+      for (let k = hits.length - 1; k >= 0; k--) {
+        const h = hits[k];
+        if (Math.abs(p.x - h.x) <= h.w / 2 && Math.abs(p.y - h.y) <= h.h / 2) { h.fn(); break; }
+      }
+    }
+  };
+  cv.addEventListener("pointerup", endPress);
+  cv.addEventListener("pointercancel", endPress);
+  function checkLongPress() {
+    if (press && press.wiz && !press.moved && !overlay && screen === "home" && performance.now() - press.t > 900) {
+      press = null; buzz(30); Sound.click(); overlay = { kind: "levels", t: 0, scroll: 0 };
+    }
+  }
+
   cv.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     Sound.unlock();
+    if (screen === "loading") return;
     const x = e.clientX, y = e.clientY;
-    if (screen === "levels") { drag = { y0: y, s0: levelsScroll, moved: false }; return; }
+    const hw = G.homeWiz;
+    press = { x, y, t: performance.now(), moved: false, s0: overlay && overlay.kind === "levels" ? overlay.scroll || 0 : 0,
+      wiz: screen === "home" && !overlay && hw && Math.abs(x - hw.x) < hw.w / 2 && Math.abs(y - hw.y) < hw.h / 2 };
+    if (overlay && overlay.kind === "levels") return; // listede dokunma bırakınca değerlendirilir
+    if (screen === "home" || overlay) {
+      for (let k = hits.length - 1; k >= 0; k--) {
+        const h = hits[k];
+        if (Math.abs(x - h.x) <= h.w / 2 && Math.abs(y - h.y) <= h.h / 2) { h.fn(); break; }
+      }
+      return;
+    }
     if (winPanel) {
       const b = winPanel.btn;
       if (b && winPanel.t > 0.3 && Math.abs(x - b.x) < b.w / 2 + 10 && Math.abs(y - b.y) < b.h / 2 + 10) nextLevel();
       return;
     }
-    if (hit(G.btn.levels, x, y)) { Sound.click(); screen = "levels"; levelsScroll = Math.max(0, levelNodes()[levelIdx].y - H * 0.5 + levelsScroll); return; }
-    if (hit(G.btn.sound, x, y)) { Sound.toggle(); Sound.click(); return; }
-    if (hit(G.btn.restart, x, y)) { restart(); return; }
-    if (!finale && hit(G.btn.undo, x, y)) { undo(); return; }
+    if (hit(G.btn.settings, x, y)) { Sound.click(); openOverlay("popup"); return; }
+    // baştan başla düğmesi kaldırıldı (11 Ara): canı harcamadan kaybetmekten kaçmaya yarıyordu
+    // geri al düğmesi kaldırıldı (11 Ara): oyunda geri alma yok, her hamle sayılır
     // en yakın şişe
     let best = -1, bd = Infinity;
     views.forEach((v, k) => {
@@ -1195,46 +2116,22 @@
     else if (selected >= 0) { selected = -1; Sound.deselect(); }
   }, { passive: false });
 
-  cv.addEventListener("pointermove", (e) => {
-    if (screen !== "levels" || !drag) return;
-    const dy = e.clientY - drag.y0;
-    if (Math.abs(dy) > 6) drag.moved = true;
-    const nodes = levelNodes();
-    const maxS = Math.max(0, nodes[nodes.length - 1].y + levelsScroll - H + 100);
-    levelsScroll = clamp(drag.s0 - dy, 0, maxS);
-  });
-
-  cv.addEventListener("pointerup", (e) => {
-    if (screen !== "levels" || !drag) return;
-    const wasDrag = drag.moved; drag = null;
-    if (wasDrag) return;
-    const x = e.clientX, y = e.clientY;
-    if (hit({ x: G.gx + 32, y: G.top + 36, r: 21 }, x, y)) { Sound.click(); screen = "game"; return; }
-    const lb = langBtn();
-    if (Math.abs(x - lb.x) < lb.w / 2 + 6 && Math.abs(y - lb.y) < lb.h / 2 + 6) { Sound.click(); toggleLang(); return; }
-    for (const n of levelNodes()) {
-      if ((x - n.x) ** 2 + (y - n.y) ** 2 <= (n.r + 6) ** 2) {
-        if (n.i < progress.unlocked) { Sound.click(); startLevel(n.i); }
-        else Sound.nope();
-        return;
-      }
-    }
-  });
-
   // ---------- Başlat ----------
   window.addEventListener("resize", resize);
   resize();
   startLevel(levelIdx);
+  screen = qLevel ? "game" : "loading";
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     update(dt);
+    checkLongPress();
     render(dt);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   // Test kolaylığı için (konsoldan): PotionSort.state()
-  window.PotionSort = { state: () => state, views: () => views, tap: tapBottle, start: startLevel };
+  window.PotionSort = { state: () => state, views: () => views, tap: tapBottle, start: startLevel, stuck: () => openOverlay("stuck"), hasMove: () => hasMove() };
 })();

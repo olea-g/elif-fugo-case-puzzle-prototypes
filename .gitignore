@@ -4,7 +4,10 @@
 /*
 !/.gitignore
 !/index.html
+!/share.jpg
 !/sort/
+!/pipes/
 !/tools/
 /sort/art/raw/
+/pipes/art/raw/
 .DS_Store
