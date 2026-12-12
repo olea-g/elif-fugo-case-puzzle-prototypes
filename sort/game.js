@@ -170,7 +170,7 @@
   // Giriş görseli her açılışta değişir (üç Midjourney görseli). Denemek için: ?splash=1, 2 ya da 3
   const SPLASHES = ["splash.jpg", "splash2.jpg", "splash3.jpg"];
   const splashPick = +(location.search.match(/[?&]splash=(\d)/) || [])[1] || 1 + Math.floor(Math.random() * SPLASHES.length);
-  [SPLASHES[splashPick - 1] || SPLASHES[0], "wizard_happy_full.png", "portrait_sad.png", "wizard.png", "wizard_happy.png", "wizard_full.png", "cauldron.png", "background.jpg", "background_home.jpg", "shelf.png"].forEach((file) => {
+  [SPLASHES[splashPick - 1] || SPLASHES[0], "wizard_happy_full.png", "portrait_sad.png", "wizard.png", "wizard_happy.png", "wizard_full.png", "cauldron.png", "background.jpg", "background_home.jpg", "shelf.png", "vine.png", "flower_B.png", "flower_P.png", "flower_V.png", "flower_G.png", "flower_Y.png", "flower_O.png", "flower_R.png", "flower_W.png"].forEach((file) => {
     const name = file.startsWith("splash") ? "splash" : file.replace(/\.\w+$/, "");
     const img = new Image();
     artLoad.total++;
@@ -982,6 +982,13 @@
     ctx.translate(f.x + ox, f.y + f.lift);
     ctx.rotate(f.rot || 0);
     ctx.scale(1 - bounce * 0.5, 1 + bounce);
+    const art = ART["flower_" + f.c];
+    if (art) { // Midjourney çiçeği: saksının dibi rafa oturur
+      const h = s * 1.12, w = (h * art.width) / art.height;
+      ctx.drawImage(art, -w / 2, -h, w, h);
+      ctx.restore();
+      return;
+    }
     ctx.lineJoin = "round"; ctx.lineCap = "round";
     // saksı: lacivert, altın ağızlı
     const pw = s * 0.46, ph = s * 0.3, rimH = s * 0.075;
@@ -1610,45 +1617,110 @@
     ctx.beginPath(); ctx.moveTo(-as * 0.45, ay - as + bob); ctx.lineTo(as * 0.45, ay - as + bob); ctx.lineTo(as * 0.45, ay - as * 0.2 + bob); ctx.lineTo(as, ay - as * 0.2 + bob);
     ctx.lineTo(0, ay + as * 0.6 + bob); ctx.lineTo(-as, ay - as * 0.2 + bob); ctx.lineTo(-as * 0.45, ay - as * 0.2 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
-  // Sarmaşıklı şişe: gövdeye dolanan sarmaşık + boyunda açma rengini gösteren tomurcuk
+  // Sarmaşıklı şişe (12 Ara): oyunun çizgi tarzında, gövdeye sarmal dolanan sarmaşık.
+  // Arkadan geçen kısım ince ve soluk, önden geçen kısım kalın, dış çizgili; önde parlak yapraklar.
+  // Açma rengi şişenin ağzındaki renkli mühürde (sarmaşık o renkteki şişe bitince çözülür).
   function drawVine(S, a, color, v) {
     const o = S.outer, bh = G.bh, bw = S.bw;
+    const grow = a;
     ctx.save();
     ctx.globalAlpha *= a;
-    const grow = a; // çözülürken sarmaşık küçülür
     ctx.lineCap = "round"; ctx.lineJoin = "round";
-    // gövdeyi çapraz saran 4 sarmaşık kolu (şişenin bir kenarından öbürüne)
-    const hw = o.halfW * 1.08;
-    for (let k = 0; k < 4; k++) {
-      const dir = k % 2 ? -1 : 1;
-      const yc = o.yb + (o.bot - o.yb) * (0.14 + k * 0.24);
-      const xa = -dir * hw, ya = yc + bh * 0.045, xb = dir * hw, yb = yc - bh * 0.045;
-      const cx = 0, cy = yc + bh * 0.035;
-      const path = () => { ctx.beginPath(); ctx.moveTo(xa, ya); ctx.quadraticCurveTo(cx, cy, xb, yb); };
-      ctx.strokeStyle = "#145228"; ctx.lineWidth = Math.max(3, bw * 0.11) * grow; path(); ctx.stroke();
-      ctx.strokeStyle = "#39b25c"; ctx.lineWidth = Math.max(1.5, bw * 0.055) * grow; path(); ctx.stroke();
-      for (const t of [0.22, 0.5, 0.78]) { // yapraklar
-        const lx = (1 - t) * (1 - t) * xa + 2 * (1 - t) * t * cx + t * t * xb;
-        const ly = (1 - t) * (1 - t) * ya + 2 * (1 - t) * t * cy + t * t * yb;
-        const up = (k + (t > 0.4 && t < 0.6 ? 1 : 0)) % 2 ? 1 : -1;
-        ctx.fillStyle = t === 0.5 ? "#4fd67a" : "#2fbf62"; ctx.strokeStyle = "#145228"; ctx.lineWidth = Math.max(1, bw * 0.02);
-        ctx.beginPath(); ctx.ellipse(lx, ly + up * bh * 0.022, bw * 0.12 * grow, bw * 0.06 * grow, up * 0.5 * dir, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      }
+    if (ART.vine) {
+      // Midjourney sarmaşığı (12 Ara, kullanıcının seçimi): cam şişeye sarılı üretildi, yeşil kısmı camdan ayrılıp
+      // kalınlaştırıldı (sort/art/vine.png). Görseldeki camın yeri bilindiği için şişenin dış çizgisine oturtulur.
+      const img = ART.vine, GL = { x0: 0.186, x1: 0.803, y0: -0.195, y1: 1.071 };
+      const wd = (o.halfW * 2) / (GL.x1 - GL.x0), hd = (o.bot - o.top) / (GL.y1 - GL.y0);
+      const sc = 0.85 + 0.15 * grow; // çözülürken biraz küçülür
+      ctx.save(); ctx.translate(0, o.bot); ctx.scale(sc, sc); ctx.translate(0, -o.bot);
+      ctx.drawImage(img, -o.halfW - GL.x0 * wd, o.top - GL.y0 * hd, wd, hd);
+      ctx.restore();
+      drawVineSeal(S, grow, color, null);
+      ctx.restore();
+      return;
     }
-    // boyunda tomurcuk: hangi renk açar
-    if (color) {
-      const r = bw * 0.24 * (0.6 + 0.4 * grow), cy = o.ys + bh * 0.02;
-      ctx.fillStyle = "#1c6b34";
-      for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(d * r * 1.05, cy + r * 0.3, r * 0.7, r * 0.32, d * 0.5, 0, Math.PI * 2); ctx.fill(); }
-      const c = POTION[color];
-      const g = ctx.createRadialGradient(-r * 0.3, cy - r * 0.35, r * 0.1, 0, cy, r * 1.1);
-      g.addColorStop(0, lighten(c, 0.6)); g.addColorStop(0.55, c); g.addColorStop(1, darken(c, 0.3));
-      ctx.fillStyle = g; ctx.strokeStyle = UI.ink; ctx.lineWidth = Math.max(1.5, bw * 0.03);
-      ctx.beginPath(); ctx.arc(0, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = UI.gold; ctx.lineWidth = Math.max(1, bw * 0.02);
-      ctx.beginPath(); ctx.arc(0, cy, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+    const top = o.ys + bh * 0.04, bot = o.bot - bh * 0.05, turns = 2.15, R = o.halfW * 1.05;
+    const N = 90, pts = [];
+    for (let k = 0; k <= N; k++) {
+      const t = k / N, th = t * turns * Math.PI * 2 - Math.PI * 0.35;
+      const c = Math.cos(th);
+      pts.push({ t, x: Math.sin(th) * R * (0.9 + 0.1 * grow), y: bot - t * (bot - top) * grow + c * bh * 0.03, front: c >= 0, th });
     }
+    const runs = (front) => { // aynı taraftaki ardışık noktalar tek çizgi olsun
+      const out = []; let cur = null;
+      for (const p of pts) { if (p.front === front) { if (!cur) { cur = []; out.push(cur); } cur.push(p); } else cur = null; }
+      return out;
+    };
+    const stroke = (run, w, col) => {
+      if (run.length < 2) return;
+      ctx.beginPath(); ctx.moveTo(run[0].x, run[0].y);
+      for (let k = 1; k < run.length; k++) ctx.lineTo(run[k].x, run[k].y);
+      ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke();
+    };
+    const sw = Math.max(2.5, bw * 0.085) * (0.6 + 0.4 * grow);
+    // arkadan geçen kısım
+    for (const r of runs(false)) stroke(r, sw * 0.7, "rgba(16,66,36,0.55)");
+    // önden geçen kısım: koyu dış çizgi, yeşil gövde, ince parlama
+    for (const r of runs(true)) { stroke(r, sw * 1.55, "#0a2e19"); stroke(r, sw, "#2b8f46"); }
+    ctx.save(); ctx.translate(-sw * 0.18, -sw * 0.22);
+    for (const r of runs(true)) stroke(r, sw * 0.28, "rgba(160,230,170,0.6)");
     ctx.restore();
+    // yapraklar: önde, gövdenin iki yanına sırayla
+    let side = 1;
+    for (let k = 4; k < N - 2; k += 7) {
+      const p = pts[k];
+      if (!p.front) continue;
+      const q = pts[k + 1], ang = Math.atan2(q.y - p.y, q.x - p.x);
+      side = -side;
+      const L = bw * 0.24 * (0.6 + 0.4 * grow);
+      ctx.save();
+      ctx.translate(p.x, p.y); ctx.rotate(ang + side * 1.15);
+      // sarmaşık yaprağı (kalp biçimli)
+      const lg = ctx.createLinearGradient(0, -L * 0.4, L, L * 0.4);
+      lg.addColorStop(0, "#5cbf70"); lg.addColorStop(0.55, "#268a42"); lg.addColorStop(1, "#14592b");
+      ctx.fillStyle = lg; ctx.strokeStyle = "#0f3d22"; ctx.lineWidth = Math.max(1, bw * 0.022);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(L * 0.15, -L * 0.55, L * 0.75, -L * 0.6, L, 0);
+      ctx.bezierCurveTo(L * 0.75, L * 0.6, L * 0.15, L * 0.55, 0, 0);
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(15,61,34,0.6)"; ctx.lineWidth = Math.max(0.8, bw * 0.015);
+      ctx.beginPath(); ctx.moveTo(L * 0.08, 0); ctx.lineTo(L * 0.82, 0); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath(); ctx.ellipse(L * 0.42, -L * 0.2, L * 0.18, L * 0.07, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    // küçük kıvrık filiz (gövdenin iki yerinde)
+    for (const k of [Math.round(N * 0.33), Math.round(N * 0.8)]) {
+      const p = pts[k]; if (!p.front) continue;
+      ctx.strokeStyle = "#217a3a"; ctx.lineWidth = Math.max(1.2, bw * 0.03);
+      ctx.beginPath();
+      for (let j = 0; j <= 20; j++) { const u = j / 20, rr = bw * 0.11 * (1 - u), an = u * Math.PI * 3; const x = p.x + Math.cos(an) * rr + bw * 0.06, y = p.y - Math.sin(an) * rr - bw * 0.04; if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      ctx.stroke();
+    }
+    drawVineSeal(S, grow, color, pts[N], sw);
+    ctx.restore();
+  }
+  // Sarmaşıklı şişenin ağzındaki renkli mühür: hangi renkteki şişe bitince sarmaşık çözülür
+  function drawVineSeal(S, grow, color, end, sw) {
+    if (!color) return;
+    const o = S.outer, bh = G.bh, bw = S.bw;
+      const c = POTION[color], lipY = -bh / 2, rx = o.halfN * 1.45, ry = bh * 0.065 * (0.7 + 0.3 * grow);
+      const cy = lipY - ry * 0.35;
+      ctx.fillStyle = UI.goldDark; ctx.strokeStyle = UI.ink; ctx.lineWidth = Math.max(1.2, bw * 0.025);
+      ctx.beginPath(); ctx.roundRect(-rx * 1.02, lipY - bh * 0.006, rx * 2.04, bh * 0.03, bh * 0.012); ctx.fill(); ctx.stroke();
+      const g = ctx.createRadialGradient(-rx * 0.35, cy - ry * 0.5, ry * 0.1, 0, cy, rx * 1.1);
+      g.addColorStop(0, lighten(c, 0.6)); g.addColorStop(0.5, c); g.addColorStop(1, darken(c, 0.35));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(0, cy, rx, ry, 0, Math.PI, 0); ctx.lineTo(rx, lipY + bh * 0.004); ctx.lineTo(-rx, lipY + bh * 0.004); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.beginPath(); ctx.ellipse(-rx * 0.35, cy - ry * 0.45, rx * 0.22, ry * 0.18, -0.3, 0, Math.PI * 2); ctx.fill();
+      // mührün üstüne kıvrılan sarmaşık ucu (kodla çizilen sarmaşıkta)
+      if (end) {
+      ctx.strokeStyle = "#0f3d22"; ctx.lineWidth = sw * 1.2;
+      ctx.beginPath(); ctx.moveTo(end.x, end.y); ctx.quadraticCurveTo(rx * 1.2, lipY + bh * 0.04, rx * 0.4, cy - ry * 0.6); ctx.stroke();
+      ctx.strokeStyle = "#2b8f46"; ctx.lineWidth = sw * 0.7; ctx.stroke();
+      }
   }
   // Sis açılınca küçük mor duman
   function revealFog(i) {

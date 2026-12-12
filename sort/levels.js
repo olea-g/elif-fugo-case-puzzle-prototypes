@@ -17,8 +17,8 @@ window.LEVELS = [
   {"bottles":["GGGB","VVPB","VPBB","GPPV","",""]},
   // 4: 4 renk, affedicilik %86
   {"bottles":["GGPV","GPVG","BVVB","BBPP","",""]},
-  // 5 çiçek: 3 renk, raf 6, kısa raf 4, affedicilik %80
-  {"mode":"flower","cap":6,"small":[4],"shelves":["PPBPGG","PGBGBP","PBBGGB",""]},
+  // 5 çiçek: 3 renk, raf 6, kısa raf 5, affedicilik %95 (12 Ara: ilk çiçek bölümü telefonda biraz zor geldi, kısa raf 4'ten 5'e)
+  {"mode":"flower","cap":6,"small":[5],"shelves":["BBGPGB","PPGBPB","GGPBGP",""]},
   // 6: 5 renk, affedicilik %84
   {"bottles":["VGPV","YBBY","YGBV","PYPG","BGPV","",""]},
   // 7: 5 renk, affedicilik %81
