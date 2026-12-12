@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const E = require("../sort/engine.js");
+const F = require("../sort/flower.js"); // çiçek bölümleri
 
 function loadLevels() {
   const src = fs.readFileSync(path.join(__dirname, "../sort/levels.js"), "utf8");
@@ -14,6 +15,13 @@ function loadLevels() {
 }
 
 function measure(level) {
+  if (level.mode === "flower") {
+    const ferr = F.validate(level);
+    if (ferr) return { err: ferr };
+    const d = F.solvable(level);
+    if (d < 0) return { err: d === -2 ? "çözücü sınırı aşıldı" : "ÇÖZÜMSÜZ" };
+    return { min: "~" + d, states: "-", forg: F.forgiveness(level) };
+  }
   const err = E.validate(level);
   if (err) return { err };
   const sol = E.solve(level);
@@ -26,8 +34,9 @@ function report() {
   console.log("No  Etiket     Renk Şişe  EnAzHamle  Durum  Affedicilik");
   levels.forEach((lv, i) => {
     const m = measure(lv);
-    const colors = new Set(lv.bottles.join("")).size;
-    const row = [String(i + 1).padStart(2), (lv.tag || "-").padEnd(9), String(colors).padStart(4), String(lv.bottles.length).padStart(5)];
+    const list = lv.bottles || lv.shelves;
+    const colors = new Set(list.join("")).size;
+    const row = [String(i + 1).padStart(2), (lv.tag || (lv.mode === "flower" ? "çiçek" : "-")).padEnd(9), String(colors).padStart(4), String(list.length).padStart(5)];
     if (m.err) console.log(row.join("  "), "  HATA:", m.err);
     else console.log(row.join("  "), String(m.min).padStart(9), String(m.states).padStart(6), (m.forg * 100).toFixed(0).padStart(9) + "%");
   });

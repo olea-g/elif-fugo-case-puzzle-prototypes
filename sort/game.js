@@ -3,6 +3,7 @@
 (function () {
   "use strict";
   const E = window.SortEngine;
+  const FE = window.FlowerEngine; // çiçek bölümleri (flower.js)
   const LEVELS = window.LEVELS;
   const SAVE_KEY = "potionsort.v1";
 
@@ -34,6 +35,9 @@
       tut2: "Now tap another bottle to pour into it.",
       tut3: "Fill each bottle with a single color!",
       rule: "You can pour only onto the same color, or into an empty bottle.",
+      flower1: "Potions need flower essence! Fill each shelf with one kind of flower.",
+      flower2: "You can take flowers from either end of a shelf.",
+      stuckBodyF: "You can't move any flowers anymore.", extraShelf: "An empty shelf appeared!",
     },
     tr: {
       level: "Bölüm {n}", hard: "ZOR", veryhard: "ÇOK ZOR",
@@ -52,6 +56,9 @@
       tut2: "Şimdi dökmek için başka bir şişeye dokun.",
       tut3: "Her şişeyi tek bir renkle doldur!",
       rule: "Sadece aynı rengin üstüne ya da boş bir şişeye dökebilirsin.",
+      flower1: "İksirler için çiçek özü lazım! Her rafı tek tür çiçekle doldur.",
+      flower2: "Çiçekleri rafın iki ucundan da alabilirsin.",
+      stuckBodyF: "Artık hiçbir çiçeği taşıyamıyorsun.", extraShelf: "Boş bir raf geldi!",
     },
   };
   // Dil telefonun diline göre seçilir (Türkçe değilse İngilizce). Deneme için: ?lang=tr / ?lang=en
@@ -294,7 +301,7 @@
     G.btn = {
       settings: { x: gx + gw - 32, y: top + barH / 2, r: 21 },
     };
-    if (level) layoutBottles();
+    if (level) { if (isFlower()) layoutFlowers(); else layoutBottles(); }
   }
 
   function layoutBottles() {
@@ -440,10 +447,12 @@
   function startLevel(i) {
     levelIdx = clamp(i, 0, LEVELS.length - 1);
     level = LEVELS[levelIdx];
-    state = E.makeState(level);
     history = []; selected = -1; anims = []; particles = []; streams = [];
     finale = null; winPanel = null; pufCount = 0; stuckCount = 0; overlay = null;
     cauldron.color = BREW; cauldron.glow = 0; cauldron.ripples = [];
+    if (isFlower()) { state = null; views = []; G.shelves = []; startFlower(); screen = "game"; return; }
+    fst = null; fsh = []; fsel = null;
+    state = E.makeState(level);
     views = level.bottles.map(newView);
     layoutBottles();
     views.forEach((v, k) => {
@@ -592,10 +601,12 @@
   }
 
   function hasMove() {
+    if (isFlower()) return FE.anyMove(fst);
     for (let i = 0; i < state.b.length; i++) for (let j = 0; j < state.b.length; j++) if (E.canPour(state, i, j)) return true;
     return false;
   }
   function checkWin() {
+    if (isFlower()) { checkWinFlower(); return; }
     if (finale || views.some((v) => v.busy)) return;
     if (!E.isWon(state)) {
       // Tıkanma: hiçbir şişe dökülemiyor → Cropi'deki gibi "Tıkandın!" penceresi
@@ -694,6 +705,313 @@
     winPanel = null; finale = null; selected = -1; screen = "home"; homeT = 0;
   }
 
+  // ---------- Çiçek bölümü (5, 15, 25, 35, 45) ----------
+  // Raflar alt alta, çiçekler rafta yan yana. Rafın iki ucu da açık. Kurallar flower.js'de.
+  // Çiçek görselleri gelene kadar çiçekler kodla çiziliyor (her renk ayrı bir çiçek türü).
+  const isFlower = () => !!(level && level.mode === "flower");
+  let fst = null, fsh = [], fsel = null, fmoves = 0;
+  const newShelfView = () => ({ flowers: [], glow: 0, shakeT: -1, bounceT: -1, busy: 0 });
+  function startFlower() {
+    fst = FE.makeState(level);
+    fst.caps = fst.caps.slice();
+    fsel = null; fmoves = 0;
+    fsh = fst.s.map((arr, i) => {
+      const sh = newShelfView();
+      sh.flowers = arr.map((c) => ({ c, x: 0, y: 0, lift: 0, s: 1, a: 0, rot: 0, fly: true }));
+      sh.glow = fst.done[i] ? 0.35 : 0;
+      return sh;
+    });
+    layoutFlowers();
+    fsh.forEach((sh, i) => sh.flowers.forEach((f, k) => {
+      const p = flowerHome(i, k);
+      f.x = p.x; f.y = p.y;
+      anim(380, (q) => { f.a = Math.min(1, q * 2); f.y = p.y - (1 - ease.back(q)) * G.fs * 0.3; }, () => { f.a = 1; f.fly = false; }, 60 + i * 70 + k * 25);
+    }));
+  }
+  function layoutFlowers() {
+    const n = fst.s.length;
+    const rowH = (G.areaBot - G.areaTop) / n;
+    const slot = Math.min((G.gw * 0.9) / fst.cap, rowH / 1.22, 66);
+    G.slot = slot; G.fs = slot * 1.06; // çiçeğin saksıyla birlikte boyu
+    G.bw = slot * 0.8; G.bh = G.fs * 1.4; // parçacık efektleri bu ölçüleri kullanıyor
+    const cx = G.gx + G.gw / 2;
+    G.fshelves = fst.s.map((_, i) => {
+      const w = fst.caps[i] * slot;
+      return { cx, x1: cx - w / 2, x2: cx + w / 2, y: G.areaTop + rowH * (i + 0.5) + G.fs * 0.5, rowH, small: fst.caps[i] < fst.cap };
+    });
+  }
+  // Raftaki k. çiçeğin yeri: çiçekler rafın ortasında toplu durur.
+  function flowerHome(i, k) {
+    const s = G.fshelves[i], n = fsh[i].flowers.length;
+    return { x: s.cx + (k - (n - 1) / 2) * G.slot, y: s.y };
+  }
+  function updateFlowers(dt, k) {
+    fsh.forEach((sh, i) => {
+      const n = sh.flowers.length;
+      const runN = fsel && fsel.i === i ? FE.run(fst.s[i], fsel.end) : 0;
+      sh.flowers.forEach((f, q) => {
+        if (f.fly) return;
+        const p = flowerHome(i, q);
+        const lifted = runN && (fsel.end ? q >= n - runN : q < runN);
+        f.x += (p.x - f.x) * k; f.y += (p.y - f.y) * k;
+        f.lift += ((lifted ? -G.fs * 0.24 : 0) - f.lift) * k;
+      });
+      if (sh.shakeT >= 0) { sh.shakeT += dt; if (sh.shakeT > 0.36) sh.shakeT = -1; }
+      if (sh.bounceT >= 0) { sh.bounceT += dt; if (sh.bounceT > 0.45) sh.bounceT = -1; }
+    });
+  }
+  function tapShelf(i, side) {
+    if (finale || winPanel || !fst) return;
+    const arr = fst.s[i];
+    if (!fsel) {
+      if (arr.length && !fst.done[i] && !fsh[i].busy) { fsel = { i, end: side }; Sound.select(); buzz(8); }
+      else { fsh[i].shakeT = 0; Sound.nope(); }
+      return;
+    }
+    if (fsel.i === i) {
+      // aynı rafın öbür ucuna dokununca seçim o uca geçer
+      if (fsel.end === side || FE.run(arr, 0) === arr.length) { fsel = null; Sound.deselect(); }
+      else { fsel.end = side; Sound.select(); }
+      return;
+    }
+    const from = fsel.i, end = fsel.end;
+    fsel = null;
+    const b = fsh[i].busy || fsh[from].busy ? -1 : FE.pickEnd(fst, from, end, i, side);
+    if (b < 0) { fsh[i].shakeT = 0; Sound.nope(); buzz(18); return; }
+    moveFlowers(from, end, i, b);
+  }
+  function moveFlowers(i, a, j, b) {
+    history.push(FE.cloneState(fst)); fmoves++;
+    const src = fsh[i].flowers, dst = fsh[j].flowers;
+    const res = FE.move(fst, i, a, j, b);
+    const moving = [];
+    for (let k = 0; k < res.n; k++) { const f = a ? src.pop() : src.shift(); if (b) dst.push(f); else dst.unshift(f); moving.push(f); }
+    fsh[i].busy++; fsh[j].busy++;
+    let left = moving.length;
+    moving.forEach((f, k) => {
+      f.fly = true;
+      let x0, y0;
+      anim(320, (p) => {
+        if (x0 === undefined) { x0 = f.x; y0 = f.y + f.lift; f.lift = 0; }
+        const e = ease.inOut(p);
+        const t = flowerHome(j, dst.indexOf(f));
+        const hop = Math.max(G.fs * 0.7, Math.abs(t.y - y0) * 0.3);
+        f.x = lerp(x0, t.x, e); f.y = lerp(y0, t.y, e) - Math.sin(p * Math.PI) * hop;
+        f.rot = Math.sin(p * Math.PI) * 0.3 * (t.x >= x0 ? 1 : -1);
+      }, () => {
+        f.fly = false; f.rot = 0;
+        Sound.click();
+        if (--left === 0) {
+          fsh[i].busy--; fsh[j].busy--;
+          if (res.doneNow) completeShelf(j); else checkWin();
+        }
+      }, k * 60);
+    });
+  }
+  function completeShelf(j) {
+    const s = G.fshelves[j], sh = fsh[j];
+    sh.busy++;
+    Sound.pop();
+    spawnPuf(s.cx, s.y - G.fs * 0.6, POTION[fst.s[j][0]]);
+    Sound.puf(pufCount++);
+    buzz(25);
+    sh.bounceT = 0; wizard.bounceT = 0;
+    anim(520, (p) => { sh.glow = lerp(1, 0.35, ease.out(p)); }, () => { sh.busy--; checkWin(); });
+  }
+  function checkWinFlower() {
+    if (finale || fsh.some((s) => s.busy)) return;
+    if (!FE.isWon(fst)) {
+      if (!FE.anyMove(fst) && !overlay) anim(450, null, () => {
+        if (!finale && !overlay && !FE.isWon(fst) && !FE.anyMove(fst)) { Sound.nope(); buzz(40); openOverlay("stuck"); }
+      });
+      return;
+    }
+    finale = { stage: 0 };
+    anim(450, null, flowerFinale);
+  }
+  // Bölüm sonu: dolu raflardaki çiçekler sırayla kazana uçar (öz kazana katılır).
+  function flowerFinale() {
+    const m = cauldronMouth();
+    const all = [];
+    fsh.forEach((sh, i) => { if (fst.done[i]) sh.flowers.forEach((f) => all.push({ f, c: fst.s[i][0] })); });
+    let left = all.length;
+    if (!left) { brewComplete(); return; }
+    all.forEach(({ f, c }, k) => {
+      f.fly = true;
+      let x0, y0;
+      const tx = m.x + (Math.random() - 0.5) * m.rx * 0.8;
+      anim(560, (p) => {
+        if (x0 === undefined) { x0 = f.x; y0 = f.y + f.lift; f.lift = 0; }
+        const e = ease.inOut(p);
+        f.x = lerp(x0, tx, e); f.y = lerp(y0, m.y, e) - Math.sin(p * Math.PI) * G.fs * 1.3;
+        f.s = 1 - 0.5 * e; f.rot = p * 2.5;
+      }, () => {
+        f.a = 0;
+        cauldron.ripples.push({ t: 0, color: POTION[c] });
+        cauldron.color = mix(cauldron.color, POTION[c], 0.1);
+        if (k % 3 === 0) Sound.bubble();
+        if (--left === 0) anim(300, null, brewComplete);
+      }, k * 40);
+    });
+  }
+  function addEmptyShelf() {
+    fst.s.push([]); fst.done.push(false); fst.caps.push(4);
+    for (const h of history) { h.s.push([]); h.done.push(false); }
+    fsh.push(newShelfView());
+    layoutFlowers();
+    const s = G.fshelves[G.fshelves.length - 1];
+    spawnPuf(s.cx, s.y - G.fs * 0.4, "#c9b8ff");
+    Sound.puf && Sound.puf(0);
+  }
+
+  function drawFlowerLevel() {
+    const flying = [];
+    fsh.forEach((sh, i) => {
+      const ox = drawFlowerShelf(i);
+      sh.flowers.forEach((f) => { if (f.fly) flying.push(f); else drawFlower(f, ox, sh.bounceT); });
+    });
+    flying.forEach((f) => drawFlower(f, 0, -1));
+  }
+  function drawFlowerShelf(i) {
+    const s = G.fshelves[i], sh = fsh[i];
+    const ox = sh.shakeT >= 0 ? Math.sin(sh.shakeT * 52) * 6 * (1 - sh.shakeT / 0.36) : 0;
+    const pad = G.slot * 0.16, h = Math.max(9, G.slot * 0.17);
+    const x1 = s.x1 - pad + ox, x2 = s.x2 + pad + ox, y = s.y;
+    if (finale) return ox; // bölüm sonunda raflar şişelerdeki gibi kaybolur, çiçekler kazana uçar
+    if (sh.glow > 0) { // dolan raf parlar
+      const c = POTION[fst.s[i][0]] || UI.gold;
+      ctx.save(); ctx.globalAlpha = sh.glow * 0.8;
+      const g = ctx.createRadialGradient(s.cx + ox, y - G.fs * 0.45, 0, s.cx + ox, y - G.fs * 0.45, (x2 - x1) * 0.62);
+      g.addColorStop(0, rgba(c, 0.55)); g.addColorStop(1, rgba(c, 0));
+      ctx.fillStyle = g; ctx.fillRect(x1 - 40, y - G.fs * 1.2, x2 - x1 + 80, G.fs * 1.5);
+      ctx.restore();
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.beginPath(); ctx.roundRect(x1 + 4, y + 5, x2 - x1, h, h * 0.45); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    if (s.small) { g.addColorStop(0, "#7d5aa8"); g.addColorStop(1, "#3c2560"); } // kısa yardımcı raf: mor
+    else { g.addColorStop(0, "#9a6644"); g.addColorStop(1, "#4b2b1f"); }
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.roundRect(x1, y, x2 - x1, h, h * 0.45); ctx.fill();
+    ctx.strokeStyle = UI.ink; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = rgba(UI.goldLight, 0.5); ctx.fillRect(x1 + h * 0.5, y + 1.5, x2 - x1 - h, 1.5);
+    // yer işaretleri: rafın kaç çiçek aldığı görünsün
+    ctx.fillStyle = "rgba(255,230,170,0.22)";
+    for (let k = 0; k < fst.caps[i]; k++) {
+      ctx.beginPath(); ctx.ellipse(s.x1 + ox + (k + 0.5) * G.slot, y - 1, G.slot * 0.26, G.slot * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    // iki uç da açık: uçlarda altın topuz
+    ctx.fillStyle = UI.gold;
+    for (const x of [x1 + h * 0.55, x2 - h * 0.55]) { ctx.beginPath(); ctx.arc(x, y + h / 2, h * 0.24, 0, Math.PI * 2); ctx.fill(); }
+    // seçili uç: altın ışık
+    if (fsel && fsel.i === i) {
+      const n = fst.s[i].length, run = FE.run(fst.s[i], fsel.end);
+      const k0 = fsel.end ? n - run : 0;
+      const xa = s.cx + ox + (k0 - (n - 1) / 2) * G.slot - G.slot / 2, xb = xa + run * G.slot;
+      const pulse = 0.55 + Math.sin(time * 6) * 0.2;
+      ctx.save(); ctx.globalAlpha = pulse;
+      ctx.fillStyle = UI.goldLight;
+      ctx.beginPath(); ctx.roundRect(xa + 3, y - 3, xb - xa - 6, 5, 2.5); ctx.fill();
+      ctx.restore();
+    }
+    return ox;
+  }
+  // Çiçek türleri: her renk ayrı şekil (renkleri ayırt edemeyen oyuncu şekilden tanısın).
+  const FLOWER_KIND = { B: "bell", P: "tulip", V: "star", G: "herb", Y: "sun", O: "round", R: "rose", W: "daisy", C: "round", T: "star" };
+  function drawFlower(f, ox, bounceT) {
+    if (f.a <= 0) return;
+    const s = G.fs * (f.s || 1);
+    const bounce = bounceT >= 0 ? Math.sin((bounceT / 0.45) * Math.PI) * 0.12 : 0;
+    const col = POTION[f.c] || "#ffffff";
+    const ink = "rgba(27,15,46,0.85)", lw = Math.max(1.2, s * 0.025);
+    ctx.save();
+    ctx.globalAlpha = f.a;
+    ctx.translate(f.x + ox, f.y + f.lift);
+    ctx.rotate(f.rot || 0);
+    ctx.scale(1 - bounce * 0.5, 1 + bounce);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    // saksı: lacivert, altın ağızlı
+    const pw = s * 0.46, ph = s * 0.3, rimH = s * 0.075;
+    ctx.beginPath();
+    ctx.moveTo(-pw / 2, -ph + rimH); ctx.lineTo(pw / 2, -ph + rimH); ctx.lineTo(pw * 0.36, 0); ctx.lineTo(-pw * 0.36, 0); ctx.closePath();
+    let g = ctx.createLinearGradient(-pw / 2, 0, pw / 2, 0);
+    g.addColorStop(0, "#3a3f8c"); g.addColorStop(0.45, "#2a2e6e"); g.addColorStop(1, "#14173f");
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
+    g = ctx.createLinearGradient(0, -ph, 0, -ph + rimH);
+    g.addColorStop(0, UI.goldLight); g.addColorStop(1, UI.goldDark);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.roundRect(-pw * 0.56, -ph, pw * 1.12, rimH, rimH * 0.45); ctx.fill(); ctx.stroke();
+    const kind = FLOWER_KIND[f.c] || "round";
+    const by = -s * 0.7, R = s * 0.25;
+    // sap ve yapraklar
+    if (kind !== "herb") {
+      ctx.strokeStyle = "#1f8a46"; ctx.lineWidth = Math.max(2, s * 0.055);
+      ctx.beginPath(); ctx.moveTo(0, -ph); ctx.quadraticCurveTo(s * 0.03, (by - ph) / 2, 0, by + R * 0.4); ctx.stroke();
+      ctx.fillStyle = "#2fbf62"; ctx.strokeStyle = ink; ctx.lineWidth = lw * 0.8;
+      for (const d of [-1, 1]) {
+        ctx.beginPath(); ctx.ellipse(d * s * 0.09, -ph - s * 0.09 - (d > 0 ? s * 0.05 : 0), s * 0.1, s * 0.04, d * -0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    const fillGloss = (cx, cy, r, c) => {
+      const gg = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.45, r * 0.1, cx, cy, r * 1.2);
+      gg.addColorStop(0, lighten(c, 0.55)); gg.addColorStop(0.5, c); gg.addColorStop(1, darken(c, 0.3));
+      return gg;
+    };
+    ctx.save(); ctx.translate(0, by);
+    ctx.strokeStyle = ink; ctx.lineWidth = lw;
+    const petals = (n, dist, rx, ry, c, rot0) => {
+      for (let k = 0; k < n; k++) {
+        const a = rot0 + (k / n) * Math.PI * 2;
+        ctx.beginPath(); ctx.ellipse(Math.cos(a) * dist, Math.sin(a) * dist, rx, ry, a, 0, Math.PI * 2);
+        ctx.fillStyle = fillGloss(Math.cos(a) * dist, Math.sin(a) * dist, rx, c); ctx.fill(); ctx.stroke();
+      }
+    };
+    const center = (r, c) => { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = fillGloss(0, 0, r, c); ctx.fill(); ctx.stroke(); };
+    if (kind === "bell") { // çan çiçeği
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.9, R * 0.6);
+      ctx.bezierCurveTo(-R * 0.95, -R * 0.75, R * 0.95, -R * 0.75, R * 0.9, R * 0.6);
+      ctx.quadraticCurveTo(R * 0.6, R * 0.32, R * 0.3, R * 0.68);
+      ctx.quadraticCurveTo(0, R * 0.36, -R * 0.3, R * 0.68);
+      ctx.quadraticCurveTo(-R * 0.6, R * 0.32, -R * 0.9, R * 0.6);
+      ctx.closePath(); ctx.fillStyle = fillGloss(0, 0, R, col); ctx.fill(); ctx.stroke();
+    } else if (kind === "tulip") { // lale
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.82, -R * 0.6); ctx.lineTo(-R * 0.38, -R * 0.2); ctx.lineTo(0, -R * 0.82); ctx.lineTo(R * 0.38, -R * 0.2); ctx.lineTo(R * 0.82, -R * 0.6);
+      ctx.bezierCurveTo(R * 0.95, R * 0.6, R * 0.45, R * 0.85, 0, R * 0.85);
+      ctx.bezierCurveTo(-R * 0.45, R * 0.85, -R * 0.95, R * 0.6, -R * 0.82, -R * 0.6);
+      ctx.closePath(); ctx.fillStyle = fillGloss(0, 0, R, col); ctx.fill(); ctx.stroke();
+    } else if (kind === "star") { // süsen: sivri yapraklar
+      petals(6, R * 0.5, R * 0.55, R * 0.22, col, -Math.PI / 2);
+      center(R * 0.22, "#FFD21F");
+    } else if (kind === "herb") { // sihirli ot: yuvarlak parlak yapraklar
+      ctx.strokeStyle = "#1f8a46"; ctx.lineWidth = Math.max(2, s * 0.05);
+      ctx.beginPath(); ctx.moveTo(0, -ph - by); ctx.lineTo(0, R * 0.2); ctx.stroke();
+      ctx.strokeStyle = ink; ctx.lineWidth = lw;
+      for (const [x, y, r] of [[-R * 0.62, R * 0.45, R * 0.42], [R * 0.62, R * 0.45, R * 0.42], [-R * 0.45, -R * 0.25, R * 0.45], [R * 0.45, -R * 0.25, R * 0.45], [0, -R * 0.62, R * 0.45]]) {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fillGloss(x, y, r, col); ctx.fill(); ctx.stroke();
+      }
+    } else if (kind === "sun") { // ayçiçeği
+      petals(12, R * 0.62, R * 0.4, R * 0.15, col, 0);
+      center(R * 0.48, "#7a4a1c");
+    } else if (kind === "daisy") { // papatya
+      petals(10, R * 0.6, R * 0.42, R * 0.14, col, 0);
+      center(R * 0.28, "#FFC94A");
+    } else if (kind === "rose") { // gül
+      center(R * 0.85, col);
+      ctx.strokeStyle = rgba(darken(col, 0.45), 0.9); ctx.lineWidth = lw * 1.1;
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.55, Math.PI * 0.1, Math.PI * 1.3); ctx.stroke();
+      ctx.beginPath(); ctx.arc(R * 0.05, R * 0.05, R * 0.3, Math.PI * 0.9, Math.PI * 2.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-R * 0.05, 0, R * 0.12, 0, Math.PI * 1.5); ctx.stroke();
+    } else { // kadife çiçeği: yuvarlak katlı
+      petals(10, R * 0.58, R * 0.34, R * 0.3, col, 0);
+      petals(7, R * 0.28, R * 0.25, R * 0.22, lighten(col, 0.2), 0.3);
+      center(R * 0.16, darken(col, 0.2));
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
   // ---------- Parçacıklar ----------
   function spawnPuf(x, y, color) {
     const bw = G.bw;
@@ -721,6 +1039,7 @@
     time += dt;
     stepAnims(dt * 1000);
     const k = 1 - Math.exp(-dt * 20);
+    if (isFlower()) updateFlowers(dt, k);
     views.forEach((v, i) => {
       if (!v.busy) v.lift += ((i === selected ? -G.bh * 0.14 : 0) - v.lift) * k;
       if (v.shakeT >= 0) { v.shakeT += dt; if (v.shakeT > 0.36) v.shakeT = -1; }
@@ -1350,6 +1669,10 @@
       return history.length ? "tut3" : "tut1";
     }
     if (levelIdx === 1 && !progress.done[1] && history.length < 2) return "rule";
+    if (isFlower() && !progress.done[levelIdx] && levelIdx === LEVELS.findIndex((l) => l.mode === "flower")) {
+      if (!fmoves && !fsel) return "flower1";
+      if (fmoves < 3) return "flower2";
+    }
     return "";
   }
   function wrapLines(str, maxW) {
@@ -1839,6 +2162,7 @@
   }
   // Devam: boş bir şişe eklenir (geçmişteki durumlara da, geri alma bozulmasın)
   function addEmptyBottle() {
+    if (isFlower()) { addEmptyShelf(); return; }
     state.b.push([]); state.corked.push(false);
     for (const h of history) { h.b.push([]); h.corked.push(false); }
     level = Object.assign({}, level, { bottles: level.bottles.concat([""]) });
@@ -1866,7 +2190,7 @@
     glossyShape(panel, "#4a2474", "#1e0f3a", 7, 0.12);
     drawAvatar(0, -ph / 2 + 4, 50, "sad");
     text(T("stuckTitle"), 0, -ph / 2 + 82, 30, "#ffffff");
-    text(T("stuckBody"), 0, -ph / 2 + 120, 16, "#f3e3ff");
+    text(T(isFlower() ? "stuckBodyF" : "stuckBody"), 0, -ph / 2 + 120, 16, "#f3e3ff");
     const price = STUCK_PRICES[Math.min(stuckCount, STUCK_PRICES.length - 1)];
     const by = -ph / 2 + 186, bw = pw - 56;
     glossyShape(pillPath(0, by, bw, 54), "#4fa3ff", "#1f5fc4", 4, 0.4);
@@ -1882,7 +2206,7 @@
       stuckCount++;
       overlay = null;
       addEmptyBottle();
-      showToast(T("extraBottle"));
+      showToast(T(isFlower() ? "extraShelf" : "extraBottle"));
     });
     const gy = -ph / 2 + 252;
     const left = Math.max(0, livesTick() - 1);
@@ -2042,10 +2366,13 @@
     drawWizard();
     drawBubble(dt);
     drawCauldron();
-    drawShelves();
-    const order = views.map((v, k) => k).sort((a, b) => (views[a].busy ? 1 : 0) - (views[b].busy ? 1 : 0) || (a === selected) - (b === selected));
-    for (const k of order) drawBottle(k);
-    drawStreams();
+    if (isFlower()) drawFlowerLevel();
+    else {
+      drawShelves();
+      const order = views.map((v, k) => k).sort((a, b) => (views[a].busy ? 1 : 0) - (views[b].busy ? 1 : 0) || (a === selected) - (b === selected));
+      for (const k of order) drawBottle(k);
+      drawStreams();
+    }
     drawParticles();
     drawTopBar();
     drawTutorial();
@@ -2112,6 +2439,17 @@
     if (hit(G.btn.settings, x, y)) { Sound.click(); openOverlay("popup"); return; }
     // baştan başla düğmesi kaldırıldı (11 Ara): canı harcamadan kaybetmekten kaçmaya yarıyordu
     // geri al düğmesi kaldırıldı (11 Ara): oyunda geri alma yok, her hamle sayılır
+    if (isFlower()) {
+      // en yakın raf; rafın sol yarısına dokunmak sol ucu, sağ yarısı sağ ucu seçer
+      let fb = -1, fd = Infinity;
+      (G.fshelves || []).forEach((s, k) => {
+        const dy = Math.abs(y - (s.y - G.fs * 0.45));
+        if (dy < s.rowH / 2 && x > s.x1 - G.slot * 0.9 && x < s.x2 + G.slot * 0.9 && dy < fd) { fd = dy; fb = k; }
+      });
+      if (fb >= 0) tapShelf(fb, x < G.fshelves[fb].cx ? 0 : 1);
+      else if (fsel) { fsel = null; Sound.deselect(); }
+      return;
+    }
     // en yakın şişe
     let best = -1, bd = Infinity;
     views.forEach((v, k) => {
@@ -2155,5 +2493,5 @@
   requestAnimationFrame(frame);
 
   // Test kolaylığı için (konsoldan): PotionSort.state()
-  window.PotionSort = { state: () => state, views: () => views, tap: tapBottle, start: startLevel, stuck: () => openOverlay("stuck"), hasMove: () => hasMove() };
+  window.PotionSort = { state: () => state, views: () => views, tap: tapBottle, start: startLevel, stuck: () => openOverlay("stuck"), hasMove: () => hasMove(), flower: () => ({ fst, fsh, fsel }), tapShelf: (i, side) => tapShelf(i, side) };
 })();

@@ -4,6 +4,7 @@
 //
 // Renkler: B mavi, P pembe, V mor, G yeşil (ilk bölümlerin renkleri), sonra Y sarı, O turuncu, R kırmızı, C camgöbeği, W inci beyazı, T turkuaz
 // tag: "hard" (zor) ya da "veryhard" (çok zor) — bölümün başında etiket olarak görünür.
+// mode: "flower" = çiçek bölümü (5, 15, 25, 35, 45). Raflar soldan sağa, iki ucu açık. Kurallar flower.js'de, üretim tools/flower_build.js.
 // 1-3 elle yapıldı (tanıtım). 4-50: tools/sort_build50.js ile zorluk eğrisine göre üretildi, hepsi çözülebilir.
 window.LEVELS = [
   // 1: 2 renk, affedicilik %100
@@ -14,8 +15,8 @@ window.LEVELS = [
   {"bottles":["GGGB","VVPB","VPBB","GPPV","",""]},
   // 4: 4 renk, affedicilik %86
   {"bottles":["GGPV","GPVG","BVVB","BBPP","",""]},
-  // 5: 4 renk, affedicilik %91
-  {"bottles":["VGBG","PBPV","VBBG","VPPG","",""]},
+  // 5 çiçek: 3 renk, raf 6, kısa raf 4, affedicilik %80
+  {"mode":"flower","cap":6,"small":[4],"shelves":["PPBPGG","PGBGBP","PBBGGB",""]},
   // 6: 5 renk, affedicilik %84
   {"bottles":["VGPV","YBBY","YGBV","PYPG","BGPV","",""]},
   // 7: 5 renk, affedicilik %81
@@ -34,8 +35,8 @@ window.LEVELS = [
   {"bottles":["YPRR","BRVV","YPBV","BYPG","BGPR","GGYV","",""]},
   // 14 hard: 6 renk, affedicilik %45
   {"bottles":["CVPP","OCGR","RVVR","CCGO","RGVG","OPOP","",""],"tag":"hard"},
-  // 15: 5 renk, affedicilik %95
-  {"bottles":["VRGP","GGVP","VYGY","PRPR","YVRY","",""]},
+  // 15 çiçek: 4 renk, raf 6, kısa raf 4, affedicilik %70
+  {"mode":"flower","cap":6,"small":[4],"shelves":["VGGBBP","VGVVPV","BPBBPG","VPGBPG",""]},
   // 16: 6 renk, affedicilik %70
   {"bottles":["BGYO","GCCG","YOBG","OYVB","VOCB","CYVV","",""]},
   // 17: 6 renk, affedicilik %73
@@ -54,8 +55,8 @@ window.LEVELS = [
   {"bottles":["BBRB","WPOY","YWVR","WBYP","VYPP","RVOR","WVOO","",""]},
   // 24 hard: 7 renk, affedicilik %37
   {"bottles":["PVGR","VGYO","VBRB","OOBG","PPYB","OGRV","YPYR","",""],"tag":"hard"},
-  // 25: 6 renk, affedicilik %84
-  {"bottles":["BPRV","OVCB","OCOP","CROR","CPBR","VPVB","",""]},
+  // 25 çiçek: 5 renk, raf 6, kısa raf 4, affedicilik %65
+  {"mode":"flower","cap":6,"small":[4],"shelves":["GVBVBY","PGVBVB","VVGBPB","PGPYYP","GYPGYY",""]},
   // 26: 7 renk, affedicilik %57
   {"bottles":["CBRB","VRRW","VVYY","PPVB","CWPC","PRBC","WYWY","",""]},
   // 27: 7 renk, affedicilik %54
@@ -74,8 +75,8 @@ window.LEVELS = [
   {"bottles":["PRVY","WVTW","GRPC","VYTW","CRGT","YRYW","PGCT","PCVG","",""]},
   // 34 hard: 8 renk, affedicilik %33
   {"bottles":["YRGB","YBVP","WBWV","WWBG","RCGP","CVCP","RCYV","YPRG","",""],"tag":"hard"},
-  // 35: 7 renk, affedicilik %71
-  {"bottles":["RBCG","BCBC","WRGG","ROBY","OCWR","YOYO","YGWW","",""]},
+  // 35 çiçek: 6 renk, raf 6, kısa raf 4, affedicilik %60
+  {"mode":"flower","cap":6,"small":[4],"shelves":["GPPGPV","POOGOB","VYBYOY","OPGBVY","GYBYVB","OVBVPG",""]},
   // 36: 8 renk, affedicilik %55
   {"bottles":["CVGG","WOVY","VYOC","WCRO","TOGT","RRTY","GCWV","RTWY","",""]},
   // 37: 8 renk, affedicilik %50
@@ -94,8 +95,8 @@ window.LEVELS = [
   {"bottles":["ROGP","OCTP","TPGG","OOTV","VWBV","WBWW","CPRV","BTCR","BRGC","",""]},
   // 44 hard: 9 renk, affedicilik %25
   {"bottles":["TBTV","PPYC","YCPB","TBGG","YROY","COGV","CRRG","VBOT","ORVP","",""],"tag":"hard"},
-  // 45: 8 renk, affedicilik %64
-  {"bottles":["GCRW","OTBG","ORRG","TTPP","CWWB","PGBB","PWTO","RCOC","",""]},
+  // 45 çiçek: 7 renk, raf 6, kısa raf 4, affedicilik %55
+  {"mode":"flower","cap":6,"small":[4],"shelves":["GRORBY","OBGPRV","BVOPVG","BOPGRP","PBVYOY","OYVVBR","PYYGRG",""]},
   // 46: 9 renk, affedicilik %36
   {"bottles":["PBTT","YWGV","CYYG","CPTV","OTOB","OWVG","YWGO","PWVB","BCCP","",""]},
   // 47: 9 renk, affedicilik %33
