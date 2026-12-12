@@ -1,19 +1,38 @@
 // Oyun kuralları + çözücü. Hem tarayıcıda (oyun) hem Node'da (level araçları) çalışır.
 // Sıvılar harflerle tutulur, şişedeki sıra: alttan üste.
+//
+// Objeler (12 Ara) — bölüm tanımında şişe sıra numaralarıyla:
+//   fog:  [i, ...]        sisli iksir: üstteki renk dışındaki birimler gizli; üstteki renk dökülünce altındaki renk açılır
+//   big:  [i, ...]        büyük şişe: 2 kat yer (8 birim). O renkten bölümde 8 birim olur
+//   vine: { i: "R", ... } sarmaşıklı şişe: kilitli; R renginin şişesi tamamlanınca sarmaşık çözülür
+//   funnel: [i, ...]      huni şişe: içine dökülür, içinden dökülmez
 (function (root) {
   "use strict";
 
   function makeState(level) {
     const cap = level.cap || 4;
-    return {
-      cap,
-      b: level.bottles.map((s) => s.split("")),
-      corked: level.bottles.map((s) => isComplete(s.split(""), cap)),
+    const n = level.bottles.length;
+    const has = (list, i) => !!list && list.indexOf(i) >= 0;
+    const b = level.bottles.map((s) => s.split(""));
+    const caps = b.map((x, i) => (has(level.big, i) ? cap * 2 : cap));
+    const s = {
+      cap, b, caps,
+      corked: b.map((x, i) => isComplete(x, caps[i])),
+      lock: b.map((x, i) => (level.vine && level.vine[i]) || null),
+      funnel: b.map((x, i) => has(level.funnel, i)),
+      hid: b.map((x, i) => (has(level.fog, i) ? Math.max(0, x.length - topRun(x)) : 0)),
     };
+    for (let i = 0; i < n; i++) if (s.corked[i]) s.hid[i] = 0;
+    return s;
   }
 
   function cloneState(s) {
-    return { cap: s.cap, b: s.b.map((x) => x.slice()), corked: s.corked.slice() };
+    return { cap: s.cap, b: s.b.map((x) => x.slice()), caps: s.caps.slice(), corked: s.corked.slice(), lock: s.lock.slice(), funnel: s.funnel.slice(), hid: s.hid.slice() };
+  }
+
+  // Devam etmek için gelen boş şişe
+  function addEmpty(s) {
+    s.b.push([]); s.caps.push(s.cap); s.corked.push(false); s.lock.push(null); s.funnel.push(false); s.hid.push(0);
   }
 
   function isComplete(arr, cap) {
@@ -34,19 +53,26 @@
     if (i === j) return false;
     const a = s.b[i], t = s.b[j];
     if (!a.length || s.corked[i] || s.corked[j]) return false;
-    if (t.length >= s.cap) return false;
+    if (s.lock[i] || s.lock[j] || s.funnel[i]) return false;
+    if (t.length >= s.caps[j]) return false;
     return t.length === 0 || t[t.length - 1] === a[a.length - 1];
   }
 
-  // Hamleyi uygular, kaç birim döküldüğünü ve hedefin kapanıp kapanmadığını döner.
+  // Hamleyi uygular: kaç birim döküldü, hedef kapandı mı, sis açıldı mı, hangi sarmaşıklar çözüldü.
   function pour(s, i, j) {
     const a = s.b[i], t = s.b[j];
-    const n = Math.min(topRun(a), s.cap - t.length);
+    const n = Math.min(topRun(a), s.caps[j] - t.length);
     const c = a[a.length - 1];
     for (let k = 0; k < n; k++) t.push(a.pop());
+    let revealed = false;
+    if (s.hid[i] && a.length <= s.hid[i]) { s.hid[i] = Math.max(0, a.length - topRun(a)); revealed = true; }
     let corkedNow = false;
-    if (isComplete(t, s.cap)) { s.corked[j] = true; corkedNow = true; }
-    return { n, color: c, corkedNow };
+    const unlocked = [];
+    if (isComplete(t, s.caps[j])) {
+      s.corked[j] = true; corkedNow = true; s.hid[j] = 0;
+      for (let k = 0; k < s.lock.length; k++) if (s.lock[k] === c) { s.lock[k] = null; unlocked.push(k); }
+    }
+    return { n, color: c, corkedNow, revealed, unlocked };
   }
 
   function isWon(s) {
@@ -54,19 +80,20 @@
     return true;
   }
 
-  // Anlamsız hamleleri ele: tek renkli şişeyi boş şişeye dökmek hiçbir şey değiştirmez.
+  // Anlamsız hamleleri ele: tek renkli şişeyi aynı boyda boş şişeye dökmek hiçbir şey değiştirmez.
   function usefulMoves(s) {
     const out = [];
     for (let i = 0; i < s.b.length; i++) {
       const a = s.b[i];
-      if (!a.length || s.corked[i]) continue;
+      if (!a.length || s.corked[i] || s.lock[i] || s.funnel[i]) continue;
       const uniform = topRun(a) === a.length;
-      let triedEmpty = false;
+      const triedEmpty = {};
       for (let j = 0; j < s.b.length; j++) {
         if (!canPour(s, i, j)) continue;
-        if (!s.b[j].length) {
-          if (uniform || triedEmpty) continue; // boş şişeler birbirinin aynısı
-          triedEmpty = true;
+        if (!s.b[j].length && !s.funnel[j]) {
+          const kind = s.caps[j];
+          if ((uniform && kind === s.caps[i]) || triedEmpty[kind]) continue; // aynı boydaki boş şişeler birbirinin aynısı
+          triedEmpty[kind] = true;
         }
         out.push([i, j]);
       }
@@ -74,9 +101,9 @@
     return out;
   }
 
-  // Şişeler yer değiştirse de durum aynıdır: sıralı anahtar.
+  // Şişeler yer değiştirse de durum aynıdır: sıralı anahtar (şişenin türü de anahtarda).
   function key(s) {
-    return s.b.map((x, i) => (s.corked[i] ? "#" : "") + x.join("")).sort().join("|");
+    return s.b.map((x, i) => s.caps[i] + (s.corked[i] ? "#" : "") + (s.lock[i] ? "~" + s.lock[i] : "") + (s.funnel[i] ? "v" : "") + ":" + x.join("")).sort().join("|");
   }
 
   // En kısa çözüm (BFS). Çözüm yoksa null.
@@ -108,8 +135,27 @@
     return { moves: null, nodes };
   }
 
+  // Hızlı "çözülebilir mi" (derinlik öncelikli; en kısa çözümü aramaz). true / false / null (sınır aşıldı)
+  function solvable(level, maxNodes) {
+    maxNodes = maxNodes || 3000000;
+    const seen = new Set();
+    let nodes = 0;
+    const stack = [makeState(level)];
+    while (stack.length) {
+      const s = stack.pop();
+      if (isWon(s)) return true;
+      const k = key(s);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (++nodes > maxNodes) return null;
+      for (const [i, j] of usefulMoves(s)) { const ns = cloneState(s); pour(ns, i, j); stack.push(ns); }
+    }
+    return false;
+  }
+
   // Basit bir oyuncu taklidi: her adımda geçerli hamlelerden birini rastgele seçer.
   // Yüzde kaçı çıkmaza girmeden bitirebiliyor? Yüksek = affedici, düşük = dikkat isteyen.
+  // Sisli şişede oyuncu gizli rengi bilmez; taklit oyuncu da zaten rastgele oynadığı için bu ölçüye etkisi yok.
   function forgiveness(level, runs, seed) {
     runs = runs || 400;
     let r = seed || 12345;
@@ -125,7 +171,7 @@
         });
         if (!moves.length) break;
         // Oyuncu genelde kapanışa giden hamleyi görür.
-        const closing = moves.filter(([i, j]) => s.b[j].length + topRun(s.b[i]) >= s.cap && s.b[j].length > 0);
+        const closing = moves.filter(([i, j]) => s.b[j].length + topRun(s.b[i]) >= s.caps[j] && s.b[j].length > 0);
         const pick = closing.length && rand() < 0.7 ? closing : moves;
         const [i, j] = pick[Math.floor(rand() * pick.length)];
         pour(s, i, j);
@@ -137,16 +183,22 @@
 
   function validate(level) {
     const cap = level.cap || 4;
+    const st = makeState(level);
     const count = {};
-    for (const s of level.bottles) {
-      if (s.length > cap) return "Şişe kapasiteden dolu: " + s;
+    for (let i = 0; i < level.bottles.length; i++) {
+      const s = level.bottles[i];
+      if (s.length > st.caps[i]) return "Şişe kapasiteden dolu: " + s;
       for (const c of s) count[c] = (count[c] || 0) + 1;
     }
-    for (const c in count) if (count[c] !== cap) return "Renk " + c + " " + count[c] + " birim (" + cap + " olmalı)";
+    for (const c in count) if (count[c] % cap !== 0) return "Renk " + c + " " + count[c] + " birim (" + cap + "'ün katı olmalı)";
+    if (level.big) for (const i of level.big) {
+      if (!Object.keys(count).some((c) => count[c] === cap * 2)) return "Büyük şişe var ama 8 birimlik renk yok";
+    }
+    if (level.vine) for (const i in level.vine) if (!count[level.vine[i]]) return "Sarmaşık rengi bölümde yok: " + level.vine[i];
     return null;
   }
 
-  const api = { makeState, cloneState, canPour, pour, isWon, topRun, usefulMoves, solve, forgiveness, validate, isComplete };
+  const api = { makeState, cloneState, addEmpty, canPour, pour, isWon, topRun, usefulMoves, solve, solvable, forgiveness, validate, isComplete };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SortEngine = api;
 })(typeof window !== "undefined" ? window : globalThis);

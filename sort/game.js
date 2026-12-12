@@ -12,6 +12,8 @@
     B: "#2E7BFF", P: "#FF3FA8", V: "#9B45FF", G: "#22D65E",
     Y: "#FFD21F", O: "#FF8A1F", R: "#FF3B4E", C: "#26D4F2", W: "#F2ECFF", T: "#12C9A4",
   };
+  const POTION_KEYS = Object.keys(POTION);
+  POTION["?"] = "#4a3d6e"; // sisli (gizli) birim
   const UI = { gold: "#FFC94A", goldLight: "#FFE59A", goldDark: "#B8790F", cream: "#FFF4DC", plum: "#3b1b4d", ink: "#1b0f2e" };
   const BREW = "#7a4bb0";
   const FONT = '"Paytone One", ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
@@ -38,6 +40,10 @@
       flower1: "Potions need flower essence! Fill each shelf with one kind of flower.",
       flower2: "You can take flowers from either end of a shelf.",
       stuckBodyF: "You can't move any flowers anymore.", extraShelf: "An empty shelf appeared!",
+      intro_fog: "Misty potions hide their colors! Pour off the top color to see the one below.",
+      intro_big: "The big bottle holds 8! Fill it with a single color.",
+      intro_vine: "The vine locks this bottle. Finish a bottle of the vine's color to free it.",
+      intro_funnel: "You can pour into the funnel bottle, but not out of it. Fill it carefully!",
     },
     tr: {
       level: "Bölüm {n}", hard: "ZOR", veryhard: "ÇOK ZOR",
@@ -59,6 +65,10 @@
       flower1: "İksirler için çiçek özü lazım! Her rafı tek tür çiçekle doldur.",
       flower2: "Çiçekleri rafın iki ucundan da alabilirsin.",
       stuckBodyF: "Artık hiçbir çiçeği taşıyamıyorsun.", extraShelf: "Boş bir raf geldi!",
+      intro_fog: "Sisli iksirlerin rengi gizli! Üstteki rengi dökünce alttaki görünür.",
+      intro_big: "Büyük şişeye 8 birim sığar! Onu tek renkle doldur.",
+      intro_vine: "Sarmaşık bu şişeyi kilitliyor. Sarmaşığın rengindeki şişeyi bitirince çözülür.",
+      intro_funnel: "Huni şişeye dökebilirsin ama ondan dökemezsin. Dikkatli doldur!",
     },
   };
   // Dil telefonun diline göre seçilir (Türkçe değilse İngilizce). Deneme için: ?lang=tr / ?lang=en
@@ -316,6 +326,7 @@
     G.bw = bw; G.bh = bh;
     G.cell = Math.min(G.gw / perRow, bw * 2.1);
     G.shape = makeShape(bw, bh);
+    G.shapeBig = makeShape(bw * 1.5, bh, 8); // büyük şişe: daha geniş, 8 birim
     G.shelves = [];
     let k = 0;
     for (let r = 0; r < rows; r++) {
@@ -324,6 +335,7 @@
       const x0 = G.gx + G.gw / 2 - ((cnt - 1) / 2) * G.cell;
       for (let c = 0; c < cnt; c++, k++) {
         const v = views[k];
+        v.S = state.caps[k] > state.cap ? G.shapeBig : G.shape;
         v.hx = x0 + c * G.cell; v.hy = cy;
         if (!v.busy && !finale) { v.x = v.hx; v.y = v.hy; }
       }
@@ -333,7 +345,7 @@
   }
 
   // Şişe şekli: dış çizgi ve sıvı alanı aynı fonksiyondan.
-  function makeShape(bw, bh) {
+  function makeShape(bw, bh, units) {
     const t = bw * 0.075;
     const S = { t, bw, bh, lipH: bh * 0.055 };
     S.outer = shapeAt(bw, bh, 0);
@@ -341,7 +353,7 @@
     const i = S.inner;
     S.poly = [[-i.halfN, i.top], [i.halfN, i.top], [i.halfN, i.ys], [i.halfW, i.yb], [i.halfW, i.bot], [-i.halfW, i.bot], [-i.halfW, i.yb], [-i.halfN, i.ys]];
     const yFull = i.yb + (i.bot - i.yb) * 0.05;
-    S.unitArea = (2 * i.halfW * (i.bot - yFull)) / 4;
+    S.unitArea = (2 * i.halfW * (i.bot - yFull)) / (units || 4);
     return S;
   }
   function shapeAt(bw, bh, inset) {
@@ -386,8 +398,8 @@
     for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (areaBelow(poly, m) > area) lo = m; else hi = m; }
     return (lo + hi) / 2;
   }
-  function rotatedPoly(angle) {
-    const p = G.shape.poly.map((q) => rot(q[0], q[1], angle));
+  function rotatedPoly(angle, S) {
+    const p = (S || G.shape).poly.map((q) => rot(q[0], q[1], angle));
     let minY = Infinity, maxY = -Infinity;
     for (const q of p) { minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]); }
     return { p, minY, maxY };
@@ -395,12 +407,12 @@
   // Şişedeki sıvının üst yüzeyinin dünya koordinatındaki yüksekliği (dik duran şişe için).
   function surfaceY(v) {
     const total = v.vis.reduce((s, l) => s + l.a, 0);
-    const rp = rotatedPoly(0);
-    const L = total > 0.001 ? levelFor(rp.p, total * G.shape.unitArea, rp.minY, rp.maxY) : rp.maxY;
+    const S = v.S || G.shape, rp = rotatedPoly(0, S);
+    const L = total > 0.001 ? levelFor(rp.p, total * S.unitArea, rp.minY, rp.maxY) : rp.maxY;
     return v.y + v.lift + L * v.scale;
   }
   function mouthWorld(v, sign) {
-    const lp = rot(sign * G.shape.outer.halfN * 0.85, -G.bh / 2, v.angle);
+    const lp = rot(sign * (v.S || G.shape).outer.halfN * 0.85, -G.bh / 2, v.angle);
     return [v.x + lp[0] * v.scale, v.y + v.lift + lp[1] * v.scale];
   }
 
@@ -439,8 +451,11 @@
     return { hx: 0, hy: 0, x: 0, y: 0, angle: 0, scale: 1, lift: 0, alpha: 1, busy: 0, vis: [], cork: 0, corkY: 0, glow: 0, shakeT: -1, bounceT: -1, gone: false };
   }
   function syncVis(i) {
-    const arr = state.b[i], out = [];
-    for (const c of arr) { if (out.length && out[out.length - 1].c === c) out[out.length - 1].a += 1; else out.push({ c, a: 1 }); }
+    const arr = state.b[i], out = [], hid = state.hid[i] || 0;
+    arr.forEach((c, k) => {
+      if (k < hid) { out.push({ c: "?", a: 1 }); return; } // sisli: her gizli birim ayrı "?" katman
+      if (out.length && out[out.length - 1].c === c) out[out.length - 1].a += 1; else out.push({ c, a: 1 });
+    });
     views[i].vis = out;
   }
 
@@ -493,7 +508,7 @@
     const v = views[i];
     if (v.busy) return;
     if (selected < 0) {
-      if (state.b[i].length && !state.corked[i]) { selected = i; Sound.select(); buzz(8); }
+      if (state.b[i].length && !state.corked[i] && !state.lock[i] && !state.funnel[i]) { selected = i; Sound.select(); buzz(8); }
       else { shake(i); Sound.nope(); }
       return;
     }
@@ -521,7 +536,7 @@
     let sign = t.hx >= s.hx ? 1 : -1;
     if (Math.abs(t.hx - s.hx) < 2) sign = t.hx > G.gx + G.gw / 2 ? -1 : 1;
     const n = res.n, color = res.color;
-    const A0 = tiltFor(srcBefore / 4), A1 = tiltFor((srcBefore - n) / 4);
+    const A0 = tiltFor(srcBefore / state.caps[i]), A1 = tiltFor((srcBefore - n) / state.caps[i]);
 
     // Hedefe yeni katman hazırla.
     let tTop = t.vis[t.vis.length - 1];
@@ -531,7 +546,7 @@
     const sStart = sTop.a;
 
     const pose = (A) => {
-      const lp = rot(sign * G.shape.outer.halfN * 0.85, -G.bh / 2, sign * A);
+      const lp = rot(sign * s.S.outer.halfN * 0.85, -G.bh / 2, sign * A);
       const tx = t.hx - sign * G.bw * 0.07;
       const ty = t.hy - G.bh / 2 - G.bh * 0.2;
       return { x: tx - lp[0], y: ty - lp[1] };
@@ -559,7 +574,7 @@
         stream.head = clamp(p / 0.12, 0, 1);
         stream.tail = clamp((p - 0.9) / 0.1, 0, 1);
         glugAcc += (p - lastP) * dur; lastP = p;
-        if (glugAcc > 95 && p < 0.92) { glugAcc = 0; Sound.glug((t.vis.reduce((q, l) => q + l.a, 0)) / 4); }
+        if (glugAcc > 95 && p < 0.92) { glugAcc = 0; Sound.glug((t.vis.reduce((q, l) => q + l.a, 0)) / state.caps[j]); }
         if (Math.random() < 0.35 && p > 0.1 && p < 0.9) spawnDrop(stream);
       }, () => {
         streams = streams.filter((q) => q !== stream);
@@ -570,12 +585,14 @@
         }, () => {
           s.busy--; s.angle = 0; s.x = s.hx; s.y = s.hy;
           syncVis(i);
+          if (res.revealed) revealFog(i);
           checkWin();
         });
         t.busy--;
         syncVis(j);
         if (res.corkedNow) corkBottle(j);
         else checkWin();
+        if (res.unlocked && res.unlocked.length) anim(380, null, () => res.unlocked.forEach(freeVine));
       });
     });
     Sound.click();
@@ -639,7 +656,7 @@
       const sign = off < 0 || (off === 0 && k % 2 === 0) ? 1 : -1;
       const mx = G.cauldCx + off * spread * 0.55;
       const my = rimY - G.bh * 0.32 * sc - Math.abs(off) * 4;
-      const lp = rot(sign * G.shape.outer.halfN * 0.85, -G.bh / 2, sign * A);
+      const lp = rot(sign * v.S.outer.halfN * 0.85, -G.bh / 2, sign * A);
       const cx = mx - lp[0] * sc, cy = my - lp[1] * sc;
       const x0 = v.x, y0 = v.y, delay = k * 70;
       anim(480, (p) => {
@@ -659,7 +676,7 @@
           anim(720, (p) => {
             stream.head = clamp(p / 0.15, 0, 1);
             stream.tail = clamp((p - 0.85) / 0.15, 0, 1);
-            layer.a = 4 * (1 - clamp((p - 0.08) / 0.8, 0, 1));
+            layer.a = state.caps[id] * (1 - clamp((p - 0.08) / 0.8, 0, 1));
             cauldron.color = mix(cauldron.color, POTION[color], 0.06);
             if (Math.random() < 0.12) Sound.bubble();
           }, () => {
@@ -684,7 +701,7 @@
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, sp = 220 + Math.random() * 380;
       particles.push({ kind: "spark", x: x + (Math.random() - 0.5) * G.cw * 0.5, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: G.bw * (0.07 + Math.random() * 0.09), life: 0, max: 1.1 + Math.random() * 0.6, color: Math.random() < 0.7 ? UI.gold : "#ffffff", rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, g: 420 });
     }
-    const cols = Object.keys(POTION);
+    const cols = POTION_KEYS;
     for (let k = 0; k < 14; k++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, sp = 60 + Math.random() * 120;
       particles.push({ kind: "smoke", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: G.cw * 0.06, grow: G.cw * 0.25, life: 0, max: 0.9 + Math.random() * 0.4, color: POTION[cols[k % cols.length]] });
@@ -731,8 +748,10 @@
   function layoutFlowers() {
     const n = fst.s.length;
     const rowH = (G.areaBot - G.areaTop) / n;
-    const slot = Math.min((G.gw * 0.9) / fst.cap, rowH / 1.22, 66);
-    G.slot = slot; G.fs = slot * 1.06; // çiçeğin saksıyla birlikte boyu
+    // Raflar arasında boşluk kalsın (çiçek satır yüksekliğinin ~%74ü), yan yana çiçekler sık dursun.
+    const fs = Math.min(rowH * 0.74, (G.gw * 0.92) / fst.cap / 0.78, 74);
+    const slot = fs * 0.78;
+    G.slot = slot; G.fs = fs; // çiçeğin saksıyla birlikte boyu
     G.bw = slot * 0.8; G.bh = G.fs * 1.4; // parçacık efektleri bu ölçüleri kullanıyor
     const cx = G.gx + G.gw / 2;
     G.fshelves = fst.s.map((_, i) => {
@@ -1318,7 +1337,7 @@
   function drawBottle(i) {
     const v = views[i];
     if (v.gone) return;
-    const S = G.shape;
+    const S = v.S || G.shape;
     let x = v.x;
     if (v.shakeT >= 0) x += Math.sin(v.shakeT * 55) * G.bw * 0.11 * (1 - v.shakeT / 0.36);
     const y = v.y + v.lift;
@@ -1330,7 +1349,7 @@
     if (!finale && !v.busy) {
       const lift = -v.lift / (G.bh * 0.14);
       ctx.fillStyle = `rgba(0,0,0,${0.28 - lift * 0.12})`;
-      ctx.beginPath(); ctx.ellipse(v.hx, v.hy + G.bh / 2, G.bw * (0.46 - lift * 0.1), G.bh * 0.025, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(v.hx, v.hy + G.bh / 2, S.bw * (0.46 - lift * 0.1), G.bh * 0.025, 0, 0, Math.PI * 2); ctx.fill();
     }
     // arka hale (koyu zeminde mavi/mor kaybolmasın)
     const haloC = v.glow > 0 && state.b[i].length ? POTION[state.b[i][0]] : "#a58cff";
@@ -1356,7 +1375,8 @@
     ctx.fillStyle = bk; ctx.fill();
 
     // sıvı
-    const rp = rotatedPoly(v.angle);
+    const rp = rotatedPoly(v.angle, S);
+    const fogMarks = [];
     ctx.save();
     bottlePath(S.inner); ctx.clip();
     ctx.rotate(-v.angle);
@@ -1365,11 +1385,29 @@
       if (layer.a <= 0.002) continue;
       cum += layer.a;
       const L = levelFor(rp.p, cum * S.unitArea, rp.minY, rp.maxY);
-      ctx.fillStyle = POTION[layer.c];
+      if (layer.c === "?") { // sisli birim: koyu mor sis
+        const fg = ctx.createLinearGradient(0, L, 0, prevL);
+        fg.addColorStop(0, "#5a4a86"); fg.addColorStop(1, "#2f2550");
+        ctx.fillStyle = fg;
+        fogMarks.push((L + prevL) / 2);
+      } else ctx.fillStyle = POTION[layer.c];
       ctx.fillRect(-G.bh, L, G.bh * 2, prevL - L + 0.8);
       // katman sınırında ince koyu çizgi (renkler birbirine karışmış gibi durmasın)
       if (prevL < rp.maxY) { ctx.fillStyle = "rgba(20,0,40,0.18)"; ctx.fillRect(-G.bh, prevL - 0.6, G.bh * 2, 1.2); }
       prevL = L; topL = L; topC = layer.c;
+    }
+    // sisli birimlerde dönen duman ve soru işareti
+    for (const fy of fogMarks) {
+      const uh = S.unitArea / (2 * S.inner.halfW);
+      for (let k = 0; k < 3; k++) {
+        const ph = time * 0.8 + k * 2.1 + fy * 0.05;
+        ctx.fillStyle = `rgba(200,185,255,${0.10 + 0.06 * Math.sin(ph * 1.7)})`;
+        ctx.beginPath(); ctx.ellipse(Math.sin(ph) * S.inner.halfW * 0.45, fy + Math.cos(ph * 1.3) * uh * 0.15, S.inner.halfW * 0.5, uh * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.font = `400 ${Math.round(Math.min(uh * 0.8, S.bw * 0.42))}px ${FONT}`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(240,230,255,0.9)";
+      ctx.fillText("?", 0, fy + 1);
     }
     // yaldız: sıvının içinde yavaşça yükselen, parıldayan minik pullar
     if (topL !== null) {
@@ -1421,7 +1459,7 @@
     }
 
     // ---- cam ön yüz (11 Ara, Midjourney şişelerindeki gibi kalın, parlak cam) ----
-    const bw = G.bw, bh = G.bh;
+    const bw = S.bw, bh = G.bh;
     ctx.save();
     bottlePath(S.outer); ctx.clip();
     // boş kısımda hafif buzlu cam: koyu zeminde boş şişe kaybolmasın
@@ -1497,7 +1535,7 @@
       cg.addColorStop(0, "#8a5a32"); cg.addColorStop(0.3, "#d9a26a"); cg.addColorStop(0.55, "#c48a52"); cg.addColorStop(1, "#7a4c28");
       ctx.fillStyle = cg;
       ctx.beginPath(); ctx.roundRect(-cw / 2, cy0, cw, ch, cw * 0.18); ctx.fill();
-      ctx.strokeStyle = "rgba(60,30,10,0.55)"; ctx.lineWidth = Math.max(1, G.bw * 0.025); ctx.stroke();
+      ctx.strokeStyle = "rgba(60,30,10,0.55)"; ctx.lineWidth = Math.max(1, bw * 0.025); ctx.stroke();
       // mantar dokusu
       ctx.fillStyle = "rgba(90,50,20,0.35)";
       for (let k = 0; k < 6; k++) { const px = (((k * 37) % 10) / 10 - 0.45) * cw * 0.8, py = cy0 + ch * (0.25 + ((k * 53) % 10) / 16); ctx.beginPath(); ctx.arc(px, py, Math.max(0.8, cw * 0.035), 0, Math.PI * 2); ctx.fill(); }
@@ -1508,7 +1546,94 @@
         ctx.beginPath(); ctx.roundRect(-o.halfN * 1.05, o.ys - G.bh * 0.045, o.halfN * 2.1, G.bh * 0.03, 2); ctx.fill();
       }
     }
+    if (state.funnel[i] && !v.cork) drawFunnel(S, lipY);
+    const vineA = state.lock[i] ? 1 : v.vineA || 0;
+    if (vineA > 0) drawVine(S, vineA, state.lock[i] || v.vineC, v);
     ctx.restore();
+  }
+
+  // ---------- Objeler: çizim ve efektler ----------
+  // Huni şişe: ağzında altın huni (içine dökülür, dışına dökülmez)
+  function drawFunnel(S, lipY) {
+    const o = S.outer, top = lipY - G.bh * 0.2, wTop = o.halfN * 4.2, wBot = o.halfN * 1.5;
+    const g = ctx.createLinearGradient(-wTop / 2, 0, wTop / 2, 0);
+    g.addColorStop(0, UI.goldDark); g.addColorStop(0.3, UI.goldLight); g.addColorStop(0.6, UI.gold); g.addColorStop(1, UI.goldDark);
+    ctx.fillStyle = g; ctx.strokeStyle = UI.ink; ctx.lineWidth = Math.max(1.5, S.bw * 0.03); ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(-wTop / 2, top); ctx.lineTo(wTop / 2, top); ctx.lineTo(wBot / 2, lipY + S.lipH * 0.4); ctx.lineTo(-wBot / 2, lipY + S.lipH * 0.4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(40,20,10,0.55)"; // huninin içi
+    ctx.beginPath(); ctx.ellipse(0, top, wTop / 2 * 0.86, G.bh * 0.022, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.fillRect(-wTop * 0.32, top + G.bh * 0.03, wTop * 0.08, G.bh * 0.08);
+    // aşağı ok
+    const ay = top - G.bh * 0.11, as = S.bw * 0.16, bob = Math.sin(time * 3) * G.bh * 0.012;
+    ctx.fillStyle = UI.goldLight; ctx.strokeStyle = UI.ink; ctx.lineWidth = Math.max(1.2, S.bw * 0.025);
+    ctx.beginPath(); ctx.moveTo(-as * 0.45, ay - as + bob); ctx.lineTo(as * 0.45, ay - as + bob); ctx.lineTo(as * 0.45, ay - as * 0.2 + bob); ctx.lineTo(as, ay - as * 0.2 + bob);
+    ctx.lineTo(0, ay + as * 0.6 + bob); ctx.lineTo(-as, ay - as * 0.2 + bob); ctx.lineTo(-as * 0.45, ay - as * 0.2 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // Sarmaşıklı şişe: gövdeye dolanan sarmaşık + boyunda açma rengini gösteren tomurcuk
+  function drawVine(S, a, color, v) {
+    const o = S.outer, bh = G.bh, bw = S.bw;
+    ctx.save();
+    ctx.globalAlpha *= a;
+    const grow = a; // çözülürken sarmaşık küçülür
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    // gövdeyi çapraz saran 4 sarmaşık kolu (şişenin bir kenarından öbürüne)
+    const hw = o.halfW * 1.08;
+    for (let k = 0; k < 4; k++) {
+      const dir = k % 2 ? -1 : 1;
+      const yc = o.yb + (o.bot - o.yb) * (0.14 + k * 0.24);
+      const xa = -dir * hw, ya = yc + bh * 0.045, xb = dir * hw, yb = yc - bh * 0.045;
+      const cx = 0, cy = yc + bh * 0.035;
+      const path = () => { ctx.beginPath(); ctx.moveTo(xa, ya); ctx.quadraticCurveTo(cx, cy, xb, yb); };
+      ctx.strokeStyle = "#145228"; ctx.lineWidth = Math.max(3, bw * 0.11) * grow; path(); ctx.stroke();
+      ctx.strokeStyle = "#39b25c"; ctx.lineWidth = Math.max(1.5, bw * 0.055) * grow; path(); ctx.stroke();
+      for (const t of [0.22, 0.5, 0.78]) { // yapraklar
+        const lx = (1 - t) * (1 - t) * xa + 2 * (1 - t) * t * cx + t * t * xb;
+        const ly = (1 - t) * (1 - t) * ya + 2 * (1 - t) * t * cy + t * t * yb;
+        const up = (k + (t > 0.4 && t < 0.6 ? 1 : 0)) % 2 ? 1 : -1;
+        ctx.fillStyle = t === 0.5 ? "#4fd67a" : "#2fbf62"; ctx.strokeStyle = "#145228"; ctx.lineWidth = Math.max(1, bw * 0.02);
+        ctx.beginPath(); ctx.ellipse(lx, ly + up * bh * 0.022, bw * 0.12 * grow, bw * 0.06 * grow, up * 0.5 * dir, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    // boyunda tomurcuk: hangi renk açar
+    if (color) {
+      const r = bw * 0.24 * (0.6 + 0.4 * grow), cy = o.ys + bh * 0.02;
+      ctx.fillStyle = "#1c6b34";
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(d * r * 1.05, cy + r * 0.3, r * 0.7, r * 0.32, d * 0.5, 0, Math.PI * 2); ctx.fill(); }
+      const c = POTION[color];
+      const g = ctx.createRadialGradient(-r * 0.3, cy - r * 0.35, r * 0.1, 0, cy, r * 1.1);
+      g.addColorStop(0, lighten(c, 0.6)); g.addColorStop(0.55, c); g.addColorStop(1, darken(c, 0.3));
+      ctx.fillStyle = g; ctx.strokeStyle = UI.ink; ctx.lineWidth = Math.max(1.5, bw * 0.03);
+      ctx.beginPath(); ctx.arc(0, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = UI.gold; ctx.lineWidth = Math.max(1, bw * 0.02);
+      ctx.beginPath(); ctx.arc(0, cy, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Sis açılınca küçük mor duman
+  function revealFog(i) {
+    const v = views[i];
+    const y = surfaceY(v);
+    for (let k = 0; k < 8; k++) {
+      const a = Math.random() * Math.PI * 2, sp = 25 + Math.random() * 45;
+      particles.push({ kind: "smoke", x: v.x + (Math.random() - 0.5) * G.bw * 0.4, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, r: G.bw * 0.12, grow: G.bw * 0.45, life: 0, max: 0.55, color: "#b9a6ff" });
+    }
+    Sound.bubble && Sound.bubble();
+  }
+  // Sarmaşık çözülür: yapraklar dökülür, sarmaşık küçülüp kaybolur
+  function freeVine(i) {
+    const v = views[i];
+    v.vineC = level.vine && level.vine[i]; v.vineA = 1;
+    anim(520, (p) => { v.vineA = 1 - ease.in(p); }, () => { v.vineA = 0; });
+    for (let k = 0; k < 12; k++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, sp = 80 + Math.random() * 120;
+      particles.push({ kind: "drop", x: v.x + (Math.random() - 0.5) * G.bw, y: v.y + (Math.random() - 0.5) * G.bh * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: G.bw * 0.07, life: 0, max: 0.7, color: k % 2 ? "#2fbf62" : "#4fd67a", g: 500 });
+    }
+    spawnPuf(v.x, v.y - G.bh * 0.2, "#4fd67a");
+    Sound.pop(); buzz(20);
+    v.bounceT = 0;
   }
 
   function drawStreams() {
@@ -1545,7 +1670,7 @@
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       } else if (p.kind === "cork") {
         ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(p.s, p.s);
-        const cw = G.shape.outer.halfN * 1.85, ch = G.bh * 0.12;
+        const cw = (p.S || G.shape).outer.halfN * 1.85, ch = G.bh * 0.12;
         ctx.fillStyle = "#c48a52"; ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, cw * 0.22); ctx.fill();
         ctx.strokeStyle = UI.ink; ctx.lineWidth = 2; ctx.stroke();
         ctx.restore();
@@ -1669,6 +1794,7 @@
       return history.length ? "tut3" : "tut1";
     }
     if (levelIdx === 1 && !progress.done[1] && history.length < 2) return "rule";
+    if (level && level.intro && !progress.done[levelIdx] && history.length < 2) return "intro_" + level.intro;
     if (isFlower() && !progress.done[levelIdx] && levelIdx === LEVELS.findIndex((l) => l.mode === "flower")) {
       if (!fmoves && !fsel) return "flower1";
       if (fmoves < 3) return "flower2";
@@ -2163,8 +2289,8 @@
   // Devam: boş bir şişe eklenir (geçmişteki durumlara da, geri alma bozulmasın)
   function addEmptyBottle() {
     if (isFlower()) { addEmptyShelf(); return; }
-    state.b.push([]); state.corked.push(false);
-    for (const h of history) { h.b.push([]); h.corked.push(false); }
+    E.addEmpty(state);
+    for (const h of history) E.addEmpty(h);
     level = Object.assign({}, level, { bottles: level.bottles.concat([""]) });
     const v = newView(); views.push(v);
     layoutBottles();
