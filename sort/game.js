@@ -947,7 +947,7 @@
   // Raf görseli (Midjourney): uçlar bozulmasın diye 3 parça çizilir (sol uç, uzayan orta, sağ uç).
   // Kısa yardımcı raf aynı görselin mor boyanmış hali.
   let shelfPurple = null;
-  function drawShelfArt(x1, x2, y, small) {
+  function drawShelfArt(x1, x2, y, small, height) {
     let img = ART.shelf;
     if (small) {
       if (!shelfPurple) {
@@ -959,7 +959,7 @@
       img = shelfPurple;
     }
     const sw = img.width, sh = img.height, top = 0.33; // tahtanın üst yüzeyi görselin %33'ünde: çiçekler oraya oturur
-    const hd = Math.max(16, G.slot * 0.6), k = hd / sh;
+    const hd = height || Math.max(16, G.slot * 0.6), k = hd / sh;
     const cap = 110, capD = Math.min(cap * k, (x2 - x1) * 0.25);
     const dy = y - sh * top * k;
     ctx.save();
@@ -1353,6 +1353,10 @@
 
   function drawShelves() {
     if (finale) return;
+    if (ART.shelf) { // çiçek rafıyla aynı raf görseli
+      for (const s of G.shelves) drawShelfArt(Math.max(G.gx + 6, s.x1), Math.min(G.gx + G.gw - 6, s.x2), s.y + 2, false, Math.max(18, G.bw * 0.6));
+      return;
+    }
     for (const s of G.shelves) {
       const h = G.bh * 0.075, y = s.y + 1;
       ctx.fillStyle = "rgba(0,0,0,0.25)";
