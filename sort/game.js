@@ -11,6 +11,8 @@
   const POTION = {
     B: "#2E7BFF", P: "#FF3FA8", V: "#9B45FF", G: "#22D65E",
     Y: "#FFD21F", O: "#FF8A1F", R: "#FF3B4E", C: "#26D4F2", W: "#F2ECFF", T: "#12C9A4",
+    M: "#8E1F55", // mürdüm: 30. bölümde gelen yeni renk
+    N: "#2F37A6", // lacivert: 46. bölümde gelir (mavinin yerine geçtiği için maviyle aynı bölümde olmaz)
   };
   const POTION_KEYS = Object.keys(POTION);
   POTION["?"] = "#4a3d6e"; // sisli (gizli) birim
@@ -44,6 +46,8 @@
       intro_big: "The big bottle holds 8! Fill it with a single color.",
       intro_vine: "The vine locks this bottle. Finish a bottle of the vine's color to free it.",
       intro_funnel: "You can pour into the funnel bottle, but not out of it. Fill it carefully!",
+      intro_colorM: "A new potion color: plum!",
+      intro_colorN: "A new potion color: navy!",
     },
     tr: {
       level: "Bölüm {n}", hard: "ZOR", veryhard: "ÇOK ZOR",
@@ -69,6 +73,8 @@
       intro_big: "Büyük şişeye 8 birim sığar! Onu tek renkle doldur.",
       intro_vine: "Sarmaşık bu şişeyi kilitliyor. Sarmaşığın rengindeki şişeyi bitirince çözülür.",
       intro_funnel: "Huni şişeye dökebilirsin ama ondan dökemezsin. Dikkatli doldur!",
+      intro_colorM: "Yeni bir iksir rengi: mürdüm!",
+      intro_colorN: "Yeni bir iksir rengi: lacivert!",
     },
   };
   // Dil telefonun diline göre seçilir (Türkçe değilse İngilizce). Deneme için: ?lang=tr / ?lang=en
@@ -164,7 +170,7 @@
   // Giriş görseli her açılışta değişir (üç Midjourney görseli). Denemek için: ?splash=1, 2 ya da 3
   const SPLASHES = ["splash.jpg", "splash2.jpg", "splash3.jpg"];
   const splashPick = +(location.search.match(/[?&]splash=(\d)/) || [])[1] || 1 + Math.floor(Math.random() * SPLASHES.length);
-  [SPLASHES[splashPick - 1] || SPLASHES[0], "wizard_happy_full.png", "portrait_sad.png", "wizard.png", "wizard_happy.png", "wizard_full.png", "cauldron.png", "background.jpg", "background_home.jpg"].forEach((file) => {
+  [SPLASHES[splashPick - 1] || SPLASHES[0], "wizard_happy_full.png", "portrait_sad.png", "wizard.png", "wizard_happy.png", "wizard_full.png", "cauldron.png", "background.jpg", "background_home.jpg", "shelf.png"].forEach((file) => {
     const name = file.startsWith("splash") ? "splash" : file.replace(/\.\w+$/, "");
     const img = new Image();
     artLoad.total++;
@@ -894,7 +900,7 @@
   function drawFlowerShelf(i) {
     const s = G.fshelves[i], sh = fsh[i];
     const ox = sh.shakeT >= 0 ? Math.sin(sh.shakeT * 52) * 6 * (1 - sh.shakeT / 0.36) : 0;
-    const pad = G.slot * 0.16, h = Math.max(9, G.slot * 0.17);
+    const pad = G.slot * (ART.shelf ? 0.5 : 0.16), h = Math.max(9, G.slot * 0.17);
     const x1 = s.x1 - pad + ox, x2 = s.x2 + pad + ox, y = s.y;
     if (finale) return ox; // bölüm sonunda raflar şişelerdeki gibi kaybolur, çiçekler kazana uçar
     if (sh.glow > 0) { // dolan raf parlar
@@ -905,22 +911,25 @@
       ctx.fillStyle = g; ctx.fillRect(x1 - 40, y - G.fs * 1.2, x2 - x1 + 80, G.fs * 1.5);
       ctx.restore();
     }
-    ctx.fillStyle = "rgba(0,0,0,0.28)";
-    ctx.beginPath(); ctx.roundRect(x1 + 4, y + 5, x2 - x1, h, h * 0.45); ctx.fill();
-    const g = ctx.createLinearGradient(0, y, 0, y + h);
-    if (s.small) { g.addColorStop(0, "#7d5aa8"); g.addColorStop(1, "#3c2560"); } // kısa yardımcı raf: mor
-    else { g.addColorStop(0, "#9a6644"); g.addColorStop(1, "#4b2b1f"); }
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.roundRect(x1, y, x2 - x1, h, h * 0.45); ctx.fill();
-    ctx.strokeStyle = UI.ink; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = rgba(UI.goldLight, 0.5); ctx.fillRect(x1 + h * 0.5, y + 1.5, x2 - x1 - h, 1.5);
+    if (ART.shelf) drawShelfArt(x1, x2, y, s.small);
+    else {
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath(); ctx.roundRect(x1 + 4, y + 5, x2 - x1, h, h * 0.45); ctx.fill();
+      const g = ctx.createLinearGradient(0, y, 0, y + h);
+      if (s.small) { g.addColorStop(0, "#7d5aa8"); g.addColorStop(1, "#3c2560"); } // kısa yardımcı raf: mor
+      else { g.addColorStop(0, "#9a6644"); g.addColorStop(1, "#4b2b1f"); }
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.roundRect(x1, y, x2 - x1, h, h * 0.45); ctx.fill();
+      ctx.strokeStyle = UI.ink; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = rgba(UI.goldLight, 0.5); ctx.fillRect(x1 + h * 0.5, y + 1.5, x2 - x1 - h, 1.5);
+    }
     // yer işaretleri: rafın kaç çiçek aldığı görünsün
     ctx.fillStyle = "rgba(255,230,170,0.22)";
     for (let k = 0; k < fst.caps[i]; k++) {
       ctx.beginPath(); ctx.ellipse(s.x1 + ox + (k + 0.5) * G.slot, y - 1, G.slot * 0.26, G.slot * 0.07, 0, 0, Math.PI * 2); ctx.fill();
     }
-    // iki uç da açık: uçlarda altın topuz
-    ctx.fillStyle = UI.gold;
+    // iki uç da açık: uçlarda altın topuz (görsel yoksa)
+    ctx.fillStyle = ART.shelf ? "rgba(0,0,0,0)" : UI.gold;
     for (const x of [x1 + h * 0.55, x2 - h * 0.55]) { ctx.beginPath(); ctx.arc(x, y + h / 2, h * 0.24, 0, Math.PI * 2); ctx.fill(); }
     // seçili uç: altın ışık
     if (fsel && fsel.i === i) {
@@ -934,6 +943,31 @@
       ctx.restore();
     }
     return ox;
+  }
+  // Raf görseli (Midjourney): uçlar bozulmasın diye 3 parça çizilir (sol uç, uzayan orta, sağ uç).
+  // Kısa yardımcı raf aynı görselin mor boyanmış hali.
+  let shelfPurple = null;
+  function drawShelfArt(x1, x2, y, small) {
+    let img = ART.shelf;
+    if (small) {
+      if (!shelfPurple) {
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+        g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(110,60,190,0.5)"; g.fillRect(0, 0, c.width, c.height);
+        shelfPurple = c;
+      }
+      img = shelfPurple;
+    }
+    const sw = img.width, sh = img.height, top = 0.33; // tahtanın üst yüzeyi görselin %33'ünde: çiçekler oraya oturur
+    const hd = Math.max(16, G.slot * 0.6), k = hd / sh;
+    const cap = 110, capD = Math.min(cap * k, (x2 - x1) * 0.25);
+    const dy = y - sh * top * k;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
+    ctx.drawImage(img, 0, 0, cap, sh, x1, dy, capD, hd);
+    ctx.drawImage(img, cap, 0, sw - cap * 2, sh, x1 + capD - 0.5, dy, x2 - x1 - capD * 2 + 1, hd);
+    ctx.drawImage(img, sw - cap, 0, cap, sh, x2 - capD, dy, capD, hd);
+    ctx.restore();
   }
   // Çiçek türleri: her renk ayrı şekil (renkleri ayırt edemeyen oyuncu şekilden tanısın).
   const FLOWER_KIND = { B: "bell", P: "tulip", V: "star", G: "herb", Y: "sun", O: "round", R: "rose", W: "daisy", C: "round", T: "star" };
@@ -2619,5 +2653,5 @@
   requestAnimationFrame(frame);
 
   // Test kolaylığı için (konsoldan): PotionSort.state()
-  window.PotionSort = { state: () => state, views: () => views, tap: tapBottle, start: startLevel, stuck: () => openOverlay("stuck"), hasMove: () => hasMove(), flower: () => ({ fst, fsh, fsel }), tapShelf: (i, side) => tapShelf(i, side) };
+  window.PotionSort = { state: () => state, views: () => views, tap: tapBottle, start: startLevel, stuck: () => openOverlay("stuck"), hasMove: () => hasMove(), flower: () => ({ fst, fsh, fsel }), tapShelf: (i, side) => tapShelf(i, side), levelList: () => { screen = "home"; overlay = { kind: "levels", t: 1, scroll: 9999 }; } };
 })();

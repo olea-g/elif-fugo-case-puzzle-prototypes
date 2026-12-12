@@ -2,7 +2,9 @@
 // Her şişe bir yazı: harfler alttan üste sıvı katmanları. "" = boş şişe.
 // Her renkten tam 4 birim olmalı. Kontrol: node tools/sort_levels.js report
 //
-// Renkler: B mavi, P pembe, V mor, G yeşil (ilk bölümlerin renkleri), sonra Y sarı, O turuncu, R kırmızı, C camgöbeği, W inci beyazı, T turkuaz
+// Renkler: B mavi, P pembe, V mor, G yeşil (ilk bölümlerin renkleri), sonra Y sarı, O turuncu, R kırmızı, C camgöbeği, W inci beyazı, T turkuaz,
+// M mürdüm (30. bölümde gelir), N lacivert (46. bölümde gelir, maviyle karışmasın diye mavinin yerine geçer).
+// Yeni renkler bazı bölümlerde başka bir rengin yerine geçer; renk sayısı ve zorluk değişmez (12 Ara).
 // tag: "hard" (zor) ya da "veryhard" (çok zor) — bölümün başında etiket olarak görünür.
 // mode: "flower" = çiçek bölümü (5, 15, 25, 35, 45). Raflar soldan sağa, iki ucu açık. Kurallar flower.js'de, üretim tools/flower_build.js.
 // 1-3 elle yapıldı (tanıtım). 4-50: tools/sort_build50.js ile zorluk eğrisine göre üretildi, hepsi çözülebilir.
@@ -65,46 +67,46 @@ window.LEVELS = [
   {"bottles":["VGBW","YYWB","GGBO","OWWG","WPWO","YWPP","BWOV","VPVY","",""],"big":[7],"vine":{"2":"Y"}},
   // 29 veryhard: 8 renk, 2 sisli + büyük şişe + sarmaşık, affedicilik %21 (hedef %19)
   {"bottles":["PBWG","ROOG","RBGO","YYRG","GTGO","YYBW","PTTR","PGWG","PWBT","",""],"tag":"veryhard","fog":[4,7],"big":[8],"vine":{"2":"Y"}},
-  // 30: 6 renk, sarmaşık, affedicilik %81 (hedef %79)
-  {"bottles":["CVVO","YBCY","BRBV","BCOY","RYRO","CVOR","",""],"vine":{"2":"O"}},
+  // 30: 6 renk, sarmaşık, affedicilik %81 (hedef %79) — R yerine mürdüm
+  {"bottles":["CVVO","YBCY","BMBV","BCOY","MYMO","CVOM","",""],"intro":"colorM","vine":{"2":"O"}},
   // 31: 8 renk, 2 sisli + büyük şişe, affedicilik %56 (hedef %55)
   {"bottles":["TGCG","TRGT","BPCT","VTRT","PVBT","WBTP","RWCV","BPWG","RCVW","",""],"fog":[3,6],"big":[8]},
-  // 32: 8 renk, 2 sisli + sarmaşık, affedicilik %54 (hedef %53)
-  {"bottles":["WWOR","ROTB","TRYW","YYGV","GTTV","RGVB","YOBO","BWGV","",""],"fog":[2,5],"vine":{"1":"W"}},
+  // 32: 8 renk, 2 sisli + sarmaşık, affedicilik %54 (hedef %53) — O yerine mürdüm
+  {"bottles":["WWMR","RMTB","TRYW","YYGV","GTTV","RGVB","YMBM","BWGV","",""],"fog":[2,5],"vine":{"1":"W"}},
   // 33: 8 renk, 1 sisli + büyük şişe + sarmaşık, affedicilik %62 (hedef %60)
   {"bottles":["WWYC","CRYP","RPRV","VWRG","VCWW","WTWG","PPCG","GTYW","TYTV","",""],"fog":[4],"big":[8],"vine":{"7":"R"}},
-  // 34 hard: 8 renk, sarmaşık, affedicilik %32 (hedef %33)
-  {"bottles":["CYPV","WBPV","YRBG","BBVG","YPRY","PRCW","WCCR","GWVG","",""],"tag":"hard","vine":{"4":"G"}},
+  // 34 hard: 8 renk, sarmaşık, affedicilik %32 (hedef %33) — W yerine mürdüm
+  {"bottles":["CYPV","MBPV","YRBG","BBVG","YPRY","PRCM","MCCR","GMVG","",""],"tag":"hard","vine":{"4":"G"}},
   // 35 çiçek: 6 renk, raf 6, kısa raf 4, affedicilik %60
   {"mode":"flower","cap":6,"small":[4],"shelves":["GPPGPV","POOGOB","VYBYOY","OPGBVY","GYBYVB","OVBVPG",""]},
-  // 36: 8 renk, 2 sisli + sarmaşık, affedicilik %56 (hedef %55)
-  {"bottles":["GCWY","RCYG","GRWW","GOVW","CTCT","YVTT","OVRO","VORY","",""],"fog":[2,3],"vine":{"1":"W"}},
+  // 36: 8 renk, 2 sisli + sarmaşık, affedicilik %56 (hedef %55) — W yerine mürdüm
+  {"bottles":["GCMY","RCYG","GRMM","GOVM","CTCT","YVTT","OVRO","VORY","",""],"fog":[2,3],"vine":{"1":"M"}},
   // 37: 8 renk, büyük şişe, affedicilik %51 (hedef %50)
   {"bottles":["CVOG","RTGW","OTTG","TVTC","RWPT","TWPR","OPCR","GVPW","OVTC","",""],"big":[8]},
-  // 38: 8 renk, 2 sisli + büyük şişe, affedicilik %50 (hedef %50)
-  {"bottles":["GVRV","TVWO","VBCC","WBCB","BWCG","CGWC","CORT","OCGR","ROTT","",""],"fog":[0,4],"big":[8]},
-  // 39 veryhard: 9 renk, büyük şişe + sarmaşık, affedicilik %19 (hedef %19)
-  {"bottles":["YCBC","CVGR","BOTP","GOYB","GOTR","OTPC","PVTV","BYCR","GCCR","CVPY","",""],"tag":"veryhard","big":[9],"vine":{"0":"G"}},
+  // 38: 8 renk, 2 sisli + büyük şişe, affedicilik %50 (hedef %50) — T yerine mürdüm
+  {"bottles":["GVRV","MVWO","VBCC","WBCB","BWCG","CGWC","CORM","OCGR","ROMM","",""],"fog":[0,4],"big":[8]},
+  // 39 veryhard: 9 renk, büyük şişe + sarmaşık, affedicilik %19 (hedef %19) — B yerine mürdüm
+  {"bottles":["YCMC","CVGR","MOTP","GOYM","GOTR","OTPC","PVTV","MYCR","GCCR","CVPY","",""],"tag":"veryhard","big":[9],"vine":{"0":"G"}},
   // 40: 7 renk, huni (yeni obje), affedicilik %74 (hedef %71)
   {"bottles":["OYOB","OWYR","WWBV","VRRY","RBWC","YCVC","OCBV","",""],"intro":"funnel","funnel":[8]},
-  // 41: 9 renk, 2 sisli + huni, affedicilik %45 (hedef %43)
-  {"bottles":["TBOT","OGWR","BCGW","VRGW","CTBW","GPCR","TVVB","CPPO","VORP","",""],"fog":[0,7],"funnel":[10]},
+  // 41: 9 renk, 2 sisli + huni, affedicilik %45 (hedef %43) — G yerine mürdüm
+  {"bottles":["TBOT","OMWR","BCMW","VRMW","CTBW","MPCR","TVVB","CPPO","VORP","",""],"fog":[0,7],"funnel":[10]},
   // 42: 9 renk, 1 sisli + sarmaşık + huni, affedicilik %39 (hedef %45)
   {"bottles":["VVTR","YBCP","BPOG","VTBR","GYVY","TPYR","OOCC","TRPC","GBOG","",""],"fog":[0],"vine":{"4":"C"},"funnel":[10]},
-  // 43: 9 renk, 1 sisli + büyük şişe + huni, affedicilik %50 (hedef %48)
-  {"bottles":["CTTB","BVCC","RRPW","TBPO","PCCW","WGPO","RCGR","CVVG","WBTO","OVCG","",""],"fog":[4],"big":[9],"funnel":[11]},
-  // 44 hard: 9 renk, 2 sisli + sarmaşık + huni, affedicilik %27 (hedef %25)
-  {"bottles":["OVYC","RROT","PGVO","YTRG","TPTY","VBCG","BBPB","PORC","GVCY","",""],"tag":"hard","fog":[6,7],"vine":{"8":"R"},"funnel":[10]},
+  // 43: 9 renk, 1 sisli + büyük şişe + huni, affedicilik %50 (hedef %48) — R yerine mürdüm
+  {"bottles":["CTTB","BVCC","MMPW","TBPO","PCCW","WGPO","MCGM","CVVG","WBTO","OVCG","",""],"fog":[4],"big":[9],"funnel":[11]},
+  // 44 hard: 9 renk, 2 sisli + sarmaşık + huni, affedicilik %27 (hedef %25) — R yerine mürdüm
+  {"bottles":["OVYC","MMOT","PGVO","YTMG","TPTY","VBCG","BBPB","POMC","GVCY","",""],"tag":"hard","fog":[6,7],"vine":{"8":"M"},"funnel":[10]},
   // 45 çiçek: 7 renk, raf 6, kısa raf 4, affedicilik %55
   {"mode":"flower","cap":6,"small":[4],"shelves":["GRORBY","OBGPRV","BVOPVG","BOPGRP","PBVYOY","OYVVBR","PYYGRG",""]},
-  // 46: 9 renk, sarmaşık, affedicilik %34 (hedef %36)
-  {"bottles":["OYYT","CGCW","WOTT","VPYV","OGGB","YBGV","PCTV","WPCW","BBOP","",""],"vine":{"1":"B"}},
-  // 47: 9 renk, 2 sisli + büyük şişe, affedicilik %32 (hedef %33)
-  {"bottles":["ROWP","YCOG","RWBG","TGYR","CTTG","WCBC","OGWP","GORY","YGPP","GTBB",""],"fog":[4,8],"big":[9]},
-  // 48: 9 renk, 2 sisli + sarmaşık + huni, affedicilik %33 (hedef %38)
-  {"bottles":["GCYV","BYYW","OOVG","CCOC","PVWO","BBPT","PWTG","TGWP","TYVB","",""],"fog":[6,7],"vine":{"8":"O"},"funnel":[10]},
-  // 49 veryhard: 10 renk, büyük şişe + sarmaşık + huni, affedicilik %7 (hedef %12)
-  {"bottles":["TCBO","BRBR","PTWT","GWPC","TGGV","VRTY","RVPT","WOOY","OVYY","TGBC","CPWT",""],"tag":"veryhard","big":[10],"vine":{"4":"O"},"funnel":[11]},
-  // 50: 8 renk, 2 sisli + büyük şişe + sarmaşık, affedicilik %60 (hedef %60)
-  {"bottles":["TYCY","OCTT","VORB","WVCC","YWBT","BOYT","WBTT","RVRV","WORT","",""],"fog":[2,7],"big":[8],"vine":{"3":"Y"}},
+  // 46: 9 renk, sarmaşık, affedicilik %34 (hedef %36) — B yerine lacivert
+  {"bottles":["OYYT","CGCW","WOTT","VPYV","OGGN","YNGV","PCTV","WPCW","NNOP","",""],"intro":"colorN","vine":{"1":"N"}},
+  // 47: 9 renk, 2 sisli + büyük şişe, affedicilik %32 (hedef %33) — C yerine mürdüm
+  {"bottles":["ROWP","YMOG","RWBG","TGYR","MTTG","WMBM","OGWP","GORY","YGPP","GTBB",""],"fog":[4,8],"big":[9]},
+  // 48: 9 renk, 2 sisli + sarmaşık + huni, affedicilik %33 (hedef %38) — B yerine lacivert
+  {"bottles":["GCYV","NYYW","OOVG","CCOC","PVWO","NNPT","PWTG","TGWP","TYVN","",""],"fog":[6,7],"vine":{"8":"O"},"funnel":[10]},
+  // 49 veryhard: 10 renk, büyük şişe + sarmaşık + huni, affedicilik %7 (hedef %12) — O yerine mürdüm — B yerine lacivert
+  {"bottles":["TCNM","NRNR","PTWT","GWPC","TGGV","VRTY","RVPT","WMMY","MVYY","TGNC","CPWT",""],"tag":"veryhard","big":[10],"vine":{"4":"M"},"funnel":[11]},
+  // 50: 8 renk, 2 sisli + büyük şişe + sarmaşık, affedicilik %60 (hedef %60) — W yerine mürdüm — B yerine lacivert
+  {"bottles":["TYCY","OCTT","VORN","MVCC","YMNT","NOYT","MNTT","RVRV","MORT","",""],"fog":[2,7],"big":[8],"vine":{"3":"Y"}},
 ];
