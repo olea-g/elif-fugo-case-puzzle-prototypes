@@ -24,7 +24,7 @@
   const STR = {
     en: {
       level: "Level {n}", hard: "HARD", veryhard: "VERY HARD",
-      brewDone: "Brew Complete!", allDone: "All Potions Brewed!", next: "Next", home: "Home",
+      brewDone: "Brew Complete!", flowerDone: "Essence Collected!", allDone: "All Potions Brewed!", next: "Next", home: "Home",
       title: "Potion Sort", play: "Play", comingSoon: "More potions coming soon!",
       settings: "Settings", music: "Music", sound: "Sound", vibration: "Vibration", notifications: "Notifications",
       on: "ON", off: "OFF", support: "Support", restore: "Restore Purchases", changeName: "Change Name", privacy: "Privacy",
@@ -51,7 +51,7 @@
     },
     tr: {
       level: "Bölüm {n}", hard: "ZOR", veryhard: "ÇOK ZOR",
-      brewDone: "İksir Hazır!", allDone: "Tüm İksirler Hazır!", next: "Devam", home: "Ana Ekran",
+      brewDone: "İksir Hazır!", flowerDone: "Çiçek Özü Toplandı!", allDone: "Tüm İksirler Hazır!", next: "Devam", home: "Ana Ekran",
       title: "Potion Sort", play: "Oyna", comingSoon: "Yeni iksirler yakında!",
       settings: "Ayarlar", music: "Müzik", sound: "Ses", vibration: "Titreşim", notifications: "Bildirimler",
       on: "AÇIK", off: "KAPALI", support: "Destek", restore: "Satın Alımları Geri Yükle", changeName: "İsim Değiştir", privacy: "Gizlilik",
@@ -170,7 +170,7 @@
   // Giriş görseli her açılışta değişir (üç Midjourney görseli). Denemek için: ?splash=1, 2 ya da 3
   const SPLASHES = ["splash.jpg", "splash2.jpg", "splash3.jpg"];
   const splashPick = +(location.search.match(/[?&]splash=(\d)/) || [])[1] || 1 + Math.floor(Math.random() * SPLASHES.length);
-  [SPLASHES[splashPick - 1] || SPLASHES[0], "wizard_happy_full.png", "portrait_sad.png", "wizard.png", "wizard_happy.png", "wizard_full.png", "cauldron.png", "background.jpg", "background_home.jpg", "shelf.png", "vine.png", "flower_B.png", "flower_P.png", "flower_V.png", "flower_G.png", "flower_Y.png", "flower_O.png", "flower_R.png", "flower_W.png"].forEach((file) => {
+  [SPLASHES[splashPick - 1] || SPLASHES[0], "wizard_happy_full.png", "portrait_sad.png", "wizard.png", "wizard_happy.png", "wizard_full.png", "cauldron.png", "background.jpg", "background_home.jpg", "background_flower.jpg", "shelf.png", "vine.png", "flower_B.png", "flower_P.png", "flower_V.png", "flower_G.png", "flower_Y.png", "flower_O.png", "flower_R.png", "flower_W.png"].forEach((file) => {
     const name = file.startsWith("splash") ? "splash" : file.replace(/\.\w+$/, "");
     const img = new Image();
     artLoad.total++;
@@ -701,14 +701,15 @@
   function brewComplete() {
     Sound.win(); buzz(40);
     wizard.happyT = 0; wizard.bounceT = 0;
-    anim(700, (p) => { cauldron.color = mix(cauldron.color, UI.gold, 0.08); cauldron.glow = ease.out(p); }, null);
-    const x = G.cauldCx, y = cauldronMouth().y;
+    const fl = isFlower();
+    if (!fl) anim(700, (p) => { cauldron.color = mix(cauldron.color, UI.gold, 0.08); cauldron.glow = ease.out(p); }, null);
+    const x = fl ? G.wizCx + G.gw * 0.08 : G.cauldCx, y = fl ? G.wizCy + G.wizH * 0.1 : cauldronMouth().y;
     for (let k = 0; k < 46; k++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, sp = 220 + Math.random() * 380;
       particles.push({ kind: "spark", x: x + (Math.random() - 0.5) * G.cw * 0.5, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: G.bw * (0.07 + Math.random() * 0.09), life: 0, max: 1.1 + Math.random() * 0.6, color: Math.random() < 0.7 ? UI.gold : "#ffffff", rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, g: 420 });
     }
     const cols = POTION_KEYS;
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < (fl ? 0 : 14); k++) { // çiçek bölümünde renkli duman yok (büyücünün yüzünü kapatıyordu)
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, sp = 60 + Math.random() * 120;
       particles.push({ kind: "smoke", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: G.cw * 0.06, grow: G.cw * 0.25, life: 0, max: 0.9 + Math.random() * 0.4, color: POTION[cols[k % cols.length]] });
     }
@@ -753,7 +754,8 @@
   }
   function layoutFlowers() {
     const n = fst.s.length;
-    const rowH = (G.areaBot - G.areaTop) / n;
+    const areaBot = G.bottom - 10; // kazan yok: raflar ekranın altına kadar yayılır
+    const rowH = (areaBot - G.areaTop) / n;
     // Raflar arasında boşluk kalsın (çiçek satır yüksekliğinin ~%74ü), yan yana çiçekler sık dursun.
     const fs = Math.min(rowH * 0.74, (G.gw * 0.92) / fst.cap / 0.78, 74);
     const slot = fs * 0.78;
@@ -854,9 +856,9 @@
     finale = { stage: 0 };
     anim(450, null, flowerFinale);
   }
-  // Bölüm sonu: dolu raflardaki çiçekler sırayla kazana uçar (öz kazana katılır).
+  // Bölüm sonu (12 Ara): kazan yok; dolu raflardaki çiçekler sırayla büyücüye uçar, renkli ışıltıya dönüşür (özü büyücü toplar).
   function flowerFinale() {
-    const m = cauldronMouth();
+    const m = { x: G.wizCx + G.gw * 0.08, y: G.wizCy + G.wizH * 0.1, rx: G.wizH * 0.35 };
     const all = [];
     fsh.forEach((sh, i) => { if (fst.done[i]) sh.flowers.forEach((f) => all.push({ f, c: fst.s[i][0] })); });
     let left = all.length;
@@ -869,11 +871,13 @@
         if (x0 === undefined) { x0 = f.x; y0 = f.y + f.lift; f.lift = 0; }
         const e = ease.inOut(p);
         f.x = lerp(x0, tx, e); f.y = lerp(y0, m.y, e) - Math.sin(p * Math.PI) * G.fs * 1.3;
-        f.s = 1 - 0.5 * e; f.rot = p * 2.5;
+        f.s = 1 - 0.7 * e; f.rot = p * 2.5; f.a = 1 - 0.4 * e;
       }, () => {
         f.a = 0;
-        cauldron.ripples.push({ t: 0, color: POTION[c] });
-        cauldron.color = mix(cauldron.color, POTION[c], 0.1);
+        for (let q = 0; q < 4; q++) {
+          const an = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 90;
+          particles.push({ kind: "spark", x: f.x, y: f.y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, r: G.bw * (0.05 + Math.random() * 0.05), life: 0, max: 0.5 + Math.random() * 0.3, color: Math.random() < 0.6 ? POTION[c] : UI.goldLight, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, g: 0 });
+        }
         if (k % 3 === 0) Sound.bubble();
         if (--left === 0) anim(300, null, brewComplete);
       }, k * 40);
@@ -902,7 +906,7 @@
     const ox = sh.shakeT >= 0 ? Math.sin(sh.shakeT * 52) * 6 * (1 - sh.shakeT / 0.36) : 0;
     const pad = G.slot * (ART.shelf ? 0.5 : 0.16), h = Math.max(9, G.slot * 0.17);
     const x1 = s.x1 - pad + ox, x2 = s.x2 + pad + ox, y = s.y;
-    if (finale) return ox; // bölüm sonunda raflar şişelerdeki gibi kaybolur, çiçekler kazana uçar
+    if (finale) return ox; // bölüm sonunda raflar şişelerdeki gibi kaybolur, çiçekler büyücüye uçar
     if (sh.glow > 0) { // dolan raf parlar
       const c = POTION[fst.s[i][0]] || UI.gold;
       ctx.save(); ctx.globalAlpha = sh.glow * 0.8;
@@ -947,9 +951,10 @@
   // Raf görseli (Midjourney): uçlar bozulmasın diye 3 parça çizilir (sol uç, uzayan orta, sağ uç).
   // Kısa yardımcı raf aynı görselin mor boyanmış hali.
   let shelfPurple = null;
+  const SHELF_PURPLE = false;
   function drawShelfArt(x1, x2, y, small, height) {
     let img = ART.shelf;
-    if (small) {
+    if (small && SHELF_PURPLE) { // 12 Ara: kısa raf da aynı tahta (mor boya kapalı)
       if (!shelfPurple) {
         const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
         const g = c.getContext("2d"); g.drawImage(img, 0, 0);
@@ -1133,7 +1138,9 @@
   const WINDOW_STARS = Array.from({ length: 28 }, () => ({ u: Math.random(), v: Math.random(), sp: 0.6 + Math.random() * 1.4, ph: Math.random() * 6.28, r: Math.random() }));
 
   function drawBackground(home) {
-    const bg = home ? ART.background_home || ART.background : ART.background;
+    // çiçek bölümlerinin kendi arka planı (sort/art/background_flower.jpg); yoksa normal oyun arka planı
+    const flowerBg = !home && isFlower() && ART.background_flower;
+    const bg = home ? ART.background_home || ART.background : flowerBg || ART.background;
     if (bg) {
       const img = bg, s = Math.max(W / img.width, H / img.height);
       const ox = (W - img.width * s) / 2, oy = (H - img.height * s) / 2, bw = img.width * s, bh = img.height * s;
@@ -1144,7 +1151,7 @@
       ctx.globalCompositeOperation = "lighter";
       // penceredeki yıldızlar yavaşça parıldar
       const win = BG_SPOTS.window;
-      for (const st of WINDOW_STARS) {
+      for (const st of flowerBg ? [] : WINDOW_STARS) {
         const a = Math.pow(Math.max(0, Math.sin(time * st.sp + st.ph)), 3);
         if (a < 0.02) continue;
         const [x, y] = at(win.u1 + (win.u2 - win.u1) * st.u, win.v1 + (win.v2 - win.v1) * st.v);
@@ -1154,7 +1161,7 @@
         if (st.r > 0.7 && a > 0.6) { ctx.fillStyle = `rgba(220,235,255,${(a - 0.6) * 1.2})`; ctx.fillRect(x - r * 3, y - 0.5, r * 6, 1); ctx.fillRect(x - 0.5, y - r * 3, 1, r * 6); }
       }
       // mum: titreyen sıcak ışık
-      if (!home) {
+      if (!home && !flowerBg) {
         const [cx, cy] = at(BG_SPOTS.candle.u, BG_SPOTS.candle.v);
         const fl = 0.75 + 0.12 * Math.sin(time * 9.3) + 0.08 * Math.sin(time * 23.7 + 1.3) + 0.05 * Math.sin(time * 4.1);
         const R = bw * 0.16 * fl;
@@ -1969,7 +1976,7 @@
     glossyShape(panel, "#6a3596", "#2a1446", 7, 0.14);
     drawStar(0, -h / 2, 30, UI.gold, Math.sin(time * 2) * 0.15);
     drawStar(0, -h / 2, 13, "#ffffff", Math.sin(time * 2) * 0.15);
-    text(T(levelIdx + 1 < LEVELS.length ? "brewDone" : "allDone"), 0, -h * 0.14, 27, UI.goldLight);
+    text(T(levelIdx + 1 >= LEVELS.length ? "allDone" : isFlower() ? "flowerDone" : "brewDone"), 0, -h * 0.14, 27, UI.goldLight);
     // buton
     const bw = w * 0.56, bh = 54, by = h * 0.22;
     const pulse = 1 + Math.sin(time * 4) * 0.03;
@@ -2601,7 +2608,7 @@
     drawBackground();
     drawWizard();
     drawBubble(dt);
-    drawCauldron();
+    if (!isFlower()) drawCauldron(); // 12 Ara: çiçek bölümlerinde kazan yok
     if (isFlower()) drawFlowerLevel();
     else {
       drawShelves();
