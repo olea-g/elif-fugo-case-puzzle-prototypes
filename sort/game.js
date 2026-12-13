@@ -1011,6 +1011,7 @@
     progress.done[levelIdx] = true;
     progress.current = Math.max(progress.current || 0, levelIdx + 1);
     progress.coins = (progress.coins || 0) + levelReward(level.tag);
+    progress.essence = (progress.essence || 0) + levelEssence;
     save();
     anim(900, null, () => { winPanel = { t: 0 }; });
   }
@@ -1127,7 +1128,7 @@
   function collectBox(j, color) {
     const v = bxv[j], b = G.boxes[j];
     v.busy++; v.bounceT = 0; v.glow = 1; v.glowC = POTION[color];
-    progress.essence = (progress.essence || 0) + 1; levelEssence++; save(); // her dolan kutu 1 öz
+    levelEssence++; // her dolan kutu 1 öz; bölüm bitince verilir (vazgeçip baştan başlayınca öz birikmesin)
     Sound.pop(); Sound.puf(pufCount++); buzz(25); wizard.bounceT = 0;
     spawnPuf(b.cx, b.baseY - G.fs * 0.6, POTION[color]);
     const fl = v.flowers.slice(); v.flowers = [null, null, null];
