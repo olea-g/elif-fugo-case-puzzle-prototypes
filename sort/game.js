@@ -39,6 +39,8 @@
       tut2: "Now tap another bottle to pour into it.",
       tut3: "Fill each bottle with a single color!",
       rule: "You can pour only onto the same color, or into an empty bottle.",
+      b_undo: "Undo", b_shuffle: "Shuffle", b_bottle: "Empty Bottle", bd_undo: "Takes back your last move.", bd_shuffle: "Mixes the potions in a bottle you pick.", bd_bottle: "Adds an empty bottle to the shelf.",
+      essence: "Essence", noEssence: "Not enough essence! Collect it in flower levels.", shufflePick: "Tap a bottle to shuffle it.", noUndo: "No move to undo.", maxBottles: "No more bottles in this level.", cantShuffle: "This bottle can't be shuffled.", essenceGot: "+{n} essence",
       box1: "Oh no, my flowers are a mess! I need their essence for potions. Let's tidy up: tap a flower.",
       box2: "Now tap a box with an empty spot!",
       box3: "3 of the same flower in one box, and their essence comes to me!",
@@ -68,6 +70,8 @@
       tut2: "Şimdi dökmek için başka bir şişeye dokun.",
       tut3: "Her şişeyi tek bir renkle doldur!",
       rule: "Sadece aynı rengin üstüne ya da boş bir şişeye dökebilirsin.",
+      b_undo: "Geri Al", b_shuffle: "Karıştır", b_bottle: "Boş Şişe", bd_undo: "Son hamleni geri alır.", bd_shuffle: "Seçtiğin şişedeki iksirleri karıştırır.", bd_bottle: "Rafa boş bir şişe ekler.",
+      essence: "Öz", noEssence: "Yeterli öz yok! Çiçek bölümlerinde öz toplanır.", shufflePick: "Karıştırmak için bir şişeye dokun.", noUndo: "Geri alınacak hamle yok.", maxBottles: "Bu bölümde başka şişe eklenemez.", cantShuffle: "Bu şişe karıştırılamaz.", essenceGot: "+{n} öz",
       box1: "Eyvah, çiçeklerim çok dağınık! İksirler için özleri lazım. Hadi düzenleyelim: bir çiçeğe dokun.",
       box2: "Şimdi boş yeri olan bir kutuya dokun!",
       box3: "Aynı çiçekten 3 tanesi bir kutuda olunca özü bana gelir!",
@@ -145,6 +149,10 @@
   function loseLife() { if (livesInfinite()) return; livesTick(); livesData.n = Math.max(0, livesData.n - 1); if (!livesData.next) livesData.next = Date.now() + REGEN_MS; saveLives(); }
   const minsToNextLife = () => Math.max(1, Math.ceil((livesData.next - Date.now()) / 60000));
   const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch (e) {} };
+  // Booster'lar (13 Ara): geri al, karıştır, boş şişe. Başlangıçta birkaç tane hediye; bitince öz ya da altınla alınır.
+  // Öz, çiçek bölümlerinde her dolan kutudan 1 tane gelir: çiçek bölümleri iksir bölümlerine kaynak sağlar.
+  if (!progress.boosters) progress.boosters = { undo: 2, shuffle: 1, bottle: 1 };
+  if (progress.essence == null) progress.essence = 0;
   // Hoş geldin paketi (Cropi'deki gibi): markettekilerden 5 kat değerli, bir kez alınır, 72 saat ana ekranda.
   // Cropi'de 8. bölümden sonra çıkıyordu; prototip kısa olduğu için 6. bölümden sonra.
   const WELCOME = { coins: 6000, lifeMin: 60, tr: "₺99,99", en: "$1.99", hours: 72, afterLevel: 6 };
@@ -250,10 +258,17 @@
         tone(SCALE[b + 4] * 2, 0.5, { vol: 0.03, delay: 0.28 });
       },
       bubble() { tone(180 + Math.random() * 260, 0.08, { vol: 0.045, slide: 1.9 }); },
+      // İksir hazır (13 Ara): eski ses (üçgen dalga arpeji + sert hışırtı) sevilmedi. Yerine kazandan yükselen yumuşak
+      // bir "blup", çan gibi parlak bir arpej ve sıcak bir akor; hışırtı yok.
       win() {
-        [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, k) => tone(f, 0.55, { vol: 0.12, delay: k * 0.085, type: "triangle" }));
-        tone(261.63, 1.1, { vol: 0.1 }); tone(392, 1.1, { vol: 0.06, delay: 0.05 });
-        noise(0.9, { freq: 3500, q: 0.5, vol: 0.07, type: "highpass", delay: 0.4 });
+        tone(150, 0.32, { vol: 0.16, slide: 2.8 });                                  // blup
+        tone(210, 0.26, { vol: 0.09, slide: 2.4, delay: 0.09 });
+        [1046.5, 1318.51, 1567.98, 2093].forEach((f, k) => {                         // çan arpeji
+          tone(f, 1.1, { vol: 0.07, delay: 0.22 + k * 0.11 });
+          tone(f * 2, 0.5, { vol: 0.018, delay: 0.22 + k * 0.11 });
+        });
+        [261.63, 329.63, 392].forEach((f) => tone(f, 1.6, { vol: 0.045, delay: 0.25, attack: 0.12 })); // sıcak akor
+        for (let k = 0; k < 5; k++) tone(2400 + Math.random() * 1400, 0.18, { vol: 0.015, delay: 0.7 + k * 0.09 }); // pırıltı
       },
       click() { tone(620, 0.05, { vol: 0.08, slide: 1.25 }); },
     };
@@ -548,6 +563,7 @@
     level = LEVELS[levelIdx];
     history = []; selected = -1; anims = []; particles = []; streams = [];
     finale = null; winPanel = null; pufCount = 0; stuckCount = 0; overlay = null;
+    shuffleMode = false; extraBottles = 0; levelEssence = 0;
     cauldron.color = BREW; cauldron.glow = 0; cauldron.ripples = [];
     if (isFlower()) { state = null; views = []; G.shelves = []; startBox(); screen = "game"; return; }
     bst = null; bxv = []; bsel = null;
@@ -581,9 +597,164 @@
       syncVis(k);
       v.cork = state.corked[k] ? 1 : 0; v.corkY = 0;
       v.glow = v.cork ? 0.35 : 0;
-      v.x = v.hx; v.y = v.hy; v.angle = 0; v.busy = 0;
+      v.x = v.hx; v.y = v.hy; v.angle = 0; v.busy = 0; v.alpha = 1; v.scale = 1;
+      v.vineA = state.lock[k] ? 1 : 0;
     });
     Sound.deselect();
+  }
+
+  // ---------- Booster'lar ----------
+  const BOOSTERS = { undo: { coin: 200, ess: 2 }, shuffle: { coin: 400, ess: 3 }, bottle: { coin: 600, ess: 5 } };
+  const BOOSTER_FROM = 5, MAX_EXTRA = 2; // 6. bölümden itibaren (öğreticiden sonra); bölüm başına en fazla 2 ek şişe
+  let shuffleMode = false, extraBottles = 0, levelEssence = 0;
+  const boostersOn = () => screen === "game" && level && !isFlower() && levelIdx >= BOOSTER_FROM;
+  function useBooster(id) {
+    if (finale || winPanel || !state) return;
+    if (id === "shuffle" && shuffleMode) { shuffleMode = false; Sound.deselect(); return; } // ikinci dokunuş: vazgeç
+    if (views.some((v) => v.busy)) { Sound.nope(); return; }
+    if (id === "undo" && !history.length) { showToast(T("noUndo")); Sound.nope(); return; }
+    if (id === "bottle" && extraBottles >= MAX_EXTRA) { showToast(T("maxBottles")); Sound.nope(); return; }
+    if ((progress.boosters[id] || 0) <= 0) { Sound.click(); overlay = { kind: "booster", id, t: 0 }; return; }
+    if (id === "undo") { progress.boosters.undo--; save(); undo(); }
+    else if (id === "bottle") { progress.boosters.bottle--; save(); extraBottles++; addEmptyBottle(); showToast(T("extraBottle")); }
+    else if (id === "shuffle") { shuffleMode = true; selected = -1; Sound.select(); showToast(T("shufflePick")); }
+  }
+  // Karıştır: şişedeki görünen birimlerin sırası karışır (sisli alttaki gizli birimler yerinde kalır).
+  function shuffleBottle(i) {
+    const a = state.b[i], hid = state.hid[i] || 0, top = a.slice(hid);
+    const ok = !state.corked[i] && !state.lock[i] && !state.funnel[i] && new Set(top).size > 1;
+    if (!ok) { shake(i); Sound.nope(); showToast(T("cantShuffle")); return; }
+    shuffleMode = false;
+    progress.boosters.shuffle--; save();
+    history.push(E.cloneState(state));
+    let mixed = top;
+    for (let t = 0; t < 12 && mixed.join("") === top.join(""); t++) {
+      mixed = top.slice();
+      for (let k = mixed.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [mixed[k], mixed[j]] = [mixed[j], mixed[k]]; }
+    }
+    const v = views[i];
+    v.busy++;
+    Sound.puf && Sound.puf(1);
+    anim(520, (p) => { v.angle = Math.sin(p * Math.PI * 6) * 0.22 * (1 - p); }, () => { v.angle = 0; v.busy--; checkWin(); });
+    anim(1, null, () => {
+      state.b[i] = a.slice(0, hid).concat(mixed);
+      syncVis(i);
+      spawnPuf(v.hx, v.hy - G.bh * 0.1, "#b9a6ff");
+    }, 240);
+  }
+  function buyBooster(id, withEssence) {
+    const b = BOOSTERS[id];
+    if (withEssence) {
+      if ((progress.essence || 0) < b.ess) { Sound.nope(); overlay.shakeT = 0.3; showToast(T("noEssence")); return; }
+      progress.essence -= b.ess;
+    } else {
+      if ((progress.coins || 0) < b.coin) { openShop(); return; }
+      progress.coins -= b.coin;
+    }
+    progress.boosters[id] = (progress.boosters[id] || 0) + 1; save();
+    Sound.click(); overlay = null;
+    useBooster(id); // alınca hemen kullanılır
+  }
+  // Booster düğmelerinin yeri: kazanın solunda geri al + karıştır, sağında boş şişe + öz sayacı
+  function boosterSlots() {
+    const cw = ART.cauldron ? cauldronRect().iw : G.cw;
+    const side = (G.gw - cw) / 2, r = Math.max(17, Math.min(24, side * 0.22));
+    const y = Math.min(G.bottom - r - 8, H - r - 10);
+    const L = G.gx + side * 0.27, L2 = G.gx + side * 0.73, R = G.gx + G.gw - side * 0.73, R2 = G.gx + G.gw - side * 0.27;
+    return { undo: { x: L, y, r }, shuffle: { x: L2, y, r }, bottle: { x: R, y, r }, essence: { x: R2, y, r } };
+  }
+  function drawEssenceIcon(x, y, r) {
+    ctx.save(); ctx.translate(x, y);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
+      const g = ctx.createRadialGradient(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, 0, Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, r * 0.5);
+      g.addColorStop(0, "#ffd6ef"); g.addColorStop(1, "#e0569b");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.42, r * 0.3, a, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = UI.goldLight; ctx.beginPath(); ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function drawBoosterIcon(id, x, y, r) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.strokeStyle = UI.cream; ctx.fillStyle = UI.cream; ctx.lineWidth = r * 0.16; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (id === "undo") { // sola dönen ok
+      const R = r * 0.42;
+      ctx.beginPath(); ctx.arc(r * 0.04, r * 0.06, R, Math.PI * 1.15, Math.PI * 2.35); ctx.stroke();
+      const ax = r * 0.04 + Math.cos(Math.PI * 1.15) * R, ay = r * 0.06 + Math.sin(Math.PI * 1.15) * R, h = r * 0.3;
+      ctx.beginPath(); ctx.moveTo(ax - h * 0.9, ay + h * 0.1); ctx.lineTo(ax + h * 0.5, ay - h * 0.75); ctx.lineTo(ax + h * 0.55, ay + h * 0.75); ctx.closePath(); ctx.fill();
+    } else if (id === "shuffle") { // büyülü girdap
+      ctx.beginPath();
+      for (let k = 0; k <= 40; k++) { const t = k / 40, a = t * Math.PI * 3.2, rr = r * (0.08 + 0.42 * t); const px = Math.cos(a) * rr, py = Math.sin(a) * rr; if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+      ctx.stroke();
+      drawStar(r * 0.42, -r * 0.4, r * 0.2, UI.goldLight, 0.3);
+    } else if (id === "bottle") { // boş şişe + artı
+      ctx.lineWidth = r * 0.12;
+      ctx.beginPath(); ctx.roundRect(-r * 0.24, -r * 0.2, r * 0.48, r * 0.62, r * 0.14); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(-r * 0.1, -r * 0.44, r * 0.2, r * 0.24, r * 0.05); ctx.stroke();
+      ctx.lineWidth = r * 0.14;
+      ctx.beginPath(); ctx.moveTo(r * 0.36, -r * 0.3); ctx.lineTo(r * 0.36, r * 0.02); ctx.moveTo(r * 0.2, -r * 0.14); ctx.lineTo(r * 0.52, -r * 0.14); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawBoosters() {
+    if (!boostersOn() || finale || winPanel) return;
+    const S = boosterSlots();
+    for (const id of ["undo", "shuffle", "bottle"]) {
+      const b = S[id], n = progress.boosters[id] || 0;
+      if (id === "shuffle" && shuffleMode) { // seçim bekleniyor: altın halka atar
+        const q = (time * 1.6) % 1;
+        ctx.strokeStyle = rgba(UI.goldLight, 0.9 * (1 - q)); ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (1.1 + 0.4 * q), 0, Math.PI * 2); ctx.stroke();
+      }
+      glossyShape(circlePath(b.x, b.y, b.r), "#8f4fc8", "#3e1a66", Math.max(3, b.r * 0.16));
+      drawBoosterIcon(id, b.x, b.y, b.r);
+      // sayı rozeti; bitince yeşil "+"
+      const bx = b.x + b.r * 0.72, by = b.y - b.r * 0.72, br = b.r * 0.42;
+      glossyShape(circlePath(bx, by, br), n > 0 ? "#FFE27A" : "#7fe07a", n > 0 ? "#EE9A1A" : "#2f9a3a", 2, 0.3);
+      text(n > 0 ? String(n) : "+", bx, by + 1, Math.max(10, br * 1.25), n > 0 ? "#5a2a00" : "#ffffff");
+    }
+    // öz sayacı
+    const e = S.essence;
+    ctx.fillStyle = "rgba(30,12,50,0.75)"; ctx.strokeStyle = rgba(UI.gold, 0.8); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(e.x - e.r * 1.0, e.y - e.r * 0.62, e.r * 2.0, e.r * 1.24, e.r * 0.6); ctx.fill(); ctx.stroke();
+    drawEssenceIcon(e.x - e.r * 0.45, e.y, e.r * 0.42);
+    text(String(progress.essence || 0), e.x + e.r * 0.35, e.y + 1, Math.max(11, e.r * 0.62), "#ffffff");
+  }
+  function boosterHit(x, y) {
+    if (!boostersOn() || finale || winPanel) return null;
+    const S = boosterSlots();
+    for (const id of ["undo", "shuffle", "bottle"]) { const b = S[id]; if (Math.hypot(x - b.x, y - b.y) < b.r + 8) return id; }
+    return null;
+  }
+  // Booster satın alma penceresi: öz ya da altın
+  function drawBoosterPopup() {
+    ctx.fillStyle = "rgba(8,4,24,0.65)"; ctx.fillRect(0, 0, W, H);
+    addHit(W / 2, H / 2, W * 2, H * 2, () => {});
+    const id = overlay.id, B = BOOSTERS[id];
+    const k = designScale(), pw = 360, ph = 300;
+    const p = ease.back(Math.min(1, overlay.t / 0.3));
+    const sh = overlay.shakeT > 0 ? Math.sin(overlay.shakeT * 60) * 8 * overlay.shakeT : 0;
+    if (overlay.shakeT > 0) overlay.shakeT = Math.max(0, overlay.shakeT - 1 / 60);
+    ctx.save(); ctx.translate(G.gx + G.gw / 2 + sh, H * 0.48); ctx.scale(k * p, k * p);
+    const panel = (inset) => { ctx.beginPath(); ctx.roundRect(-pw / 2 + inset, -ph / 2 + inset, pw - inset * 2, ph - inset * 2, 28 - inset); };
+    panel.box = { x: -pw / 2, y: -ph / 2, w: pw, h: ph };
+    glossyShape(panel, "#4a2474", "#1e0f3a", 7, 0.12);
+    closeButton(pw / 2 - 10, -ph / 2 + 10, 18);
+    glossyShape(circlePath(0, -ph / 2 + 58, 34), "#8f4fc8", "#3e1a66", 5);
+    drawBoosterIcon(id, 0, -ph / 2 + 58, 34);
+    text(T("b_" + id), 0, -ph / 2 + 116, 28, UI.goldLight);
+    text(T("bd_" + id), 0, -ph / 2 + 150, 16, "#f3e3ff");
+    const bw = pw - 70, by1 = -ph / 2 + 200, by2 = -ph / 2 + 258;
+    const enough = (progress.essence || 0) >= B.ess;
+    glossyShape(pillPath(0, by1, bw, 48), enough ? "#e87ac0" : "#8a6a9a", enough ? "#9a2f72" : "#4e3a5a", 4, 0.4);
+    drawEssenceIcon(-36, by1, 13);
+    text(B.ess + " " + T("essence") + "  (" + (progress.essence || 0) + ")", 30, by1 + 1, 18, "#ffffff");
+    addHit(0, by1, bw, 48, () => buyBooster(id, true));
+    glossyShape(pillPath(0, by2, bw, 48), "#4fa3ff", "#1f5fc4", 4, 0.4);
+    drawCoin(-36, by2, 12);
+    text(String(B.coin), 14, by2 + 1, 19, "#ffffff");
+    addHit(0, by2, bw, 48, () => buyBooster(id, false));
+    ctx.restore();
   }
 
   // ---------- Hamleler ----------
@@ -591,6 +762,7 @@
     if (finale || winPanel) return;
     const v = views[i];
     if (v.busy) return;
+    if (shuffleMode) { shuffleBottle(i); return; }
     if (selected < 0) {
       if (state.b[i].length && !state.corked[i] && !state.lock[i] && !state.funnel[i]) { selected = i; Sound.select(); buzz(8); }
       else { shake(i); Sound.nope(); }
@@ -911,6 +1083,7 @@
   function collectBox(j, color) {
     const v = bxv[j], b = G.boxes[j];
     v.busy++; v.bounceT = 0; v.glow = 1; v.glowC = POTION[color];
+    progress.essence = (progress.essence || 0) + 1; levelEssence++; save(); // her dolan kutu 1 öz
     Sound.pop(); Sound.puf(pufCount++); buzz(25); wizard.bounceT = 0;
     spawnPuf(b.cx, b.baseY - G.fs * 0.6, POTION[color]);
     const fl = v.flowers.slice(); v.flowers = [null, null, null];
@@ -1101,7 +1274,7 @@
       // Midjourney kutusu (13 Ara): tamamı çiçeklerin arkasında, ön tahta ve yan direkler önlerinde çizilir.
       const img = ART.crate, iw = w * 1.04, ih = (iw * img.height) / img.width;
       const FRONT = 0.765, POST = 0.1; // ön tahtanın başladığı yükseklik, yan direklerin genişliği (görsele göre oran)
-      const ix = B.cx + ox - iw / 2, iy = panelTop + ih * (1 - FRONT) - ih + s * 0.05;
+      const ix = B.cx + ox - iw / 2, iy = y + s * 0.05 - ih; // kutunun dibi saksıların dibinin biraz altında: saksı alttan taşmasın
       ctx.fillStyle = "rgba(0,0,0,0.38)";
       ctx.beginPath(); ctx.ellipse(B.cx + ox, iy + ih - s * 0.02, iw * 0.5, s * 0.12, 0, 0, Math.PI * 2); ctx.fill();
       ctx.drawImage(img, ix, iy, iw, ih);
@@ -1495,7 +1668,7 @@
   // Sadece üst yarısı görünür: alt yarısı ekranın altından taşar, böylece ağız daha büyük görünür.
   function cauldronRect() {
     const ar = ART.cauldron.width / ART.cauldron.height;
-    const ih = Math.min(G.cauldH * 1.95, (G.gw * 0.74) / ar), iw = ar * ih;
+    const ih = Math.min(G.cauldH * 1.95, (G.gw * 0.5) / ar), iw = ar * ih; // 13 Ara: iki yanda booster yeri
     return { ix: G.cauldCx - iw / 2, iy: H - ih * CAULDRON_SHOW, iw, ih };
   }
   function cauldronMouth() {
@@ -2192,6 +2365,7 @@
     drawStar(0, -h / 2, 30, UI.gold, Math.sin(time * 2) * 0.15);
     drawStar(0, -h / 2, 13, "#ffffff", Math.sin(time * 2) * 0.15);
     text(T(levelIdx + 1 >= LEVELS.length ? "allDone" : isFlower() ? "flowerDone" : "brewDone"), 0, -h * 0.14, 27, UI.goldLight);
+    if (levelEssence > 0) { drawEssenceIcon(-44, h * 0.01, 12); text(T("essenceGot", levelEssence), 14, h * 0.01 + 1, 19, "#ffd6ef"); }
     // buton
     const bw = w * 0.56, bh = 54, by = h * 0.22;
     const pulse = 1 + Math.sin(time * 4) * 0.03;
@@ -2783,6 +2957,8 @@
     else if (overlay.kind === "popup") drawSettingsPopup();
     else if (overlay.kind === "quit") drawQuitDialog();
     else if (overlay.kind === "stuck") drawStuckPopup();
+    else if (overlay.kind === "booster") drawBoosterPopup();
+    else if (overlay.kind === "shop" && overlay.back && overlay.back.kind === "booster") { drawBoosterPopup(); hits = []; drawShopPopup(); }
     else if (overlay.kind === "levels") drawLevelList();
     else if (overlay.kind === "welcome") drawWelcomePopup();
     else if (overlay.kind === "shop") { if (overlay.back && overlay.back.kind === "stuck") { drawStuckPopup(); hits = []; } drawShopPopup(); }
@@ -2831,6 +3007,7 @@
     drawWizard();
     drawBubble(dt);
     if (!isFlower()) drawCauldron(); // 12 Ara: çiçek bölümlerinde kazan yok
+    if (!isFlower()) drawBoosters();
     if (isFlower()) drawBoxLevel();
     else {
       drawShelves();
@@ -2902,6 +3079,8 @@
       return;
     }
     if (hit(G.btn.settings, x, y)) { Sound.click(); openOverlay("popup"); return; }
+    const bh = boosterHit(x, y);
+    if (bh) { useBooster(bh); return; }
     // baştan başla düğmesi kaldırıldı (11 Ara): canı harcamadan kaybetmekten kaçmaya yarıyordu
     // geri al düğmesi kaldırıldı (11 Ara): oyunda geri alma yok, her hamle sayılır
     if (isFlower()) {
