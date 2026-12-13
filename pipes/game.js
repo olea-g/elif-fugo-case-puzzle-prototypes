@@ -16,7 +16,7 @@
       level: "Level {n}", levelShort: "Level", loading: "Loading...", hard: "HARD", veryhard: "VERY HARD", moves: "Moves",
       found: "Treasure Found!", levelDone: "Level Complete!", allDone: "All Treasures Found!", next: "Next", home: "Home",
       play: "Play", comingSoon: "New adventures coming soon!",
-      tut1: "The squirrel wants the treasure, but the way is blocked! Tap the pipe to turn it.", tut2: "Bends turn the path. Keep tapping!", tut3: "Lead the squirrel to the treasure!", tut4: "Some pipes lead nowhere!", tutMoves: "Watch out, moves are limited now!",
+      tut1: "The squirrel wants the treasure, but the way is blocked! Tap the pipe to turn it.", tut2: "Bends turn the path. Keep tapping!", tut3: "Lead the squirrel to the treasure!", tut4: "Some pipes lead nowhere!", tutMoves: "Watch out, moves are limited now!", intro_key: "The exit is locked! Lead the path through the key first.", needKey: "Get the key first!",
       settings: "Settings", music: "Music", sound: "Sound", vibration: "Vibration", notifications: "Notifications",
       on: "ON", off: "OFF", support: "Support", restore: "Restore Purchases", changeName: "Change Name", privacy: "Privacy",
       language: "Language: English", deleteProgress: "Delete Progress", soon: "Coming soon!",
@@ -31,7 +31,7 @@
       level: "Bölüm {n}", levelShort: "Bölüm", loading: "Yükleniyor...", hard: "ZOR", veryhard: "ÇOK ZOR", moves: "Hamle",
       found: "Hazine Bulundu!", levelDone: "Bölüm Tamam!", allDone: "Tüm Hazineler Bulundu!", next: "Devam", home: "Ana Ekran",
       play: "Oyna", comingSoon: "Yeni maceralar yakında!",
-      tut1: "Sincap hazineye gitmek istiyor ama yol kapalı! Boruya dokun, döndür.", tut2: "Dirsek yolu döndürür. Dokunmaya devam et!", tut3: "Sincabı hazineye ulaştır!", tut4: "Bazı borular hiçbir yere gitmiyor!", tutMoves: "Dikkat, artık hamlen sınırlı!",
+      tut1: "Sincap hazineye gitmek istiyor ama yol kapalı! Boruya dokun, döndür.", tut2: "Dirsek yolu döndürür. Dokunmaya devam et!", tut3: "Sincabı hazineye ulaştır!", tut4: "Bazı borular hiçbir yere gitmiyor!", tutMoves: "Dikkat, artık hamlen sınırlı!", intro_key: "Çıkış kilitli! Yolu önce anahtardan geçir.", needKey: "Önce anahtarı al!",
       settings: "Ayarlar", music: "Müzik", sound: "Ses", vibration: "Titreşim", notifications: "Bildirimler",
       on: "AÇIK", off: "KAPALI", support: "Destek", restore: "Satın Alımları Geri Yükle", changeName: "İsim Değiştir", privacy: "Gizlilik",
       language: "Dil: Türkçe", deleteProgress: "İlerlemeyi Sil", soon: "Yakında!",
@@ -219,7 +219,7 @@
   })();
 
   // ---------- Müzik (13 Ara, kodla üretiliyor) ----------
-  // Kısa bir döngü: akor sırası + arpej + bas (+ Pipe Out'ta hafif çalkalama). Ses efektlerinden ayrı kanal; ayarlardaki
+  // Kısa bir döngü: akor sırası + arpej + bas (+ Pipe Quest'te hafif çalkalama). Ses efektlerinden ayrı kanal; ayarlardaki
   // Müzik anahtarı açıp kapatır. Daha kaliteli bir müzik sonraya kaldı (write-up'a not).
   const Music = (() => {
     const N = (m) => 440 * Math.pow(2, (m - 69) / 12); // MIDI nota → frekans
@@ -310,6 +310,8 @@
   let limit = 0, extraMoves = 0, minTaps = 0;
   const hero = { on: false, x: 0, y: 0, dir: 1, happyT: -1, bob: 0, cheerT: 0 };
   const chest = { open: 0, glow: 0 };
+  // Anahtar (13 Ara): got = sincap aldı; lock = kilidin açılma oranı; shake = anahtarsız çıkışa bağlanınca kilit sallanır
+  const keyFx = { got: false, lock: 0, shake: 0, fly: null };
 
   function readSafe() {
     const s = getComputedStyle(document.getElementById("safe"));
@@ -402,6 +404,7 @@
     history = []; anims = []; particles = [];
     finale = null; winPanel = null; stuckCount = 0; overlay = null;
     hero.on = false; hero.happyT = -1; chest.open = 0; chest.glow = 0;
+    keyFx.got = false; keyFx.lock = 0; keyFx.shake = 0; keyFx.fly = null;
     tiles = state.cells.map((c, k) => ({ a: c ? c.r * Math.PI / 2 : 0, s: 0, glow: 0, pulse: -1 }));
     layoutBoard();
     tiles.forEach((t, k) => { anim(320, (p) => { t.s = ease.back(p); }, null, 40 + k * 25); });
@@ -447,6 +450,8 @@
       for (const k of net.connected) if (!before.has(k)) { tiles[k].glow = 1; added++; }
       if (added) { Sound.bubble && Sound.bubble(); hero.cheerT = 0.7; }
       if (net.reached) startFinale();
+      else if (net.endLinked && !net.hasKey && !before.has(E.idx(state, state.end.x, state.end.y))) { keyFx.shake = 1; Sound.nope(); buzz(25); showToast(T("needKey")); }
+      if (net.reached) {}
       else if (movesLeft() <= 0) anim(350, null, () => { if (!finale && !overlay) { Sound.nope(); buzz(40); openOverlay("stuck"); } });
     });
   }
@@ -477,10 +482,68 @@
       hero.dir = x1 > x0 + 1 ? 1 : x1 < x0 - 1 ? -1 : hero.dir;
       const ti = k > 0 && k - 1 < net.route.length ? net.route[k - 1] : -1;
       if (ti >= 0) tiles[ti].glow = 1;
+      if (ti >= 0 && ti === net.keyIdx && !keyFx.got) collectKey(ti);
       const dur = seg * Math.min(3, Math.max(1, Math.hypot(x1 - x0, y1 - y0) / G.cell)); // uzun ilk parça (ekran dışından) orantılı sürsün
       anim(dur, (p) => { hero.x = lerp(x0, x1, p); hero.y = lerp(y0, y1, p); }, () => { k++; Sound.select(); step(); });
     };
     anim(250, null, step);
+  }
+  function collectKey(i) {
+    keyFx.got = true;
+    const [x, y] = cellCenter(i);
+    keyFx.fly = { x, y, t: 0 };
+    Sound.puf(1); buzz(20);
+    for (let k = 0; k < 14; k++) {
+      const a = Math.random() * Math.PI * 2, sp = 70 + Math.random() * 140;
+      particles.push({ kind: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 50, r: G.cell * (0.05 + Math.random() * 0.04), life: 0, max: 0.7 + Math.random() * 0.3, color: Math.random() < 0.7 ? UI.gold : "#ffffff", rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, g: 150 });
+    }
+    anim(450, (p) => { keyFx.lock = ease.out(p); }, null, 250); // kilit açılır
+  }
+  // Anahtar: altın, kodla çizildi (halka + sap + iki diş)
+  function drawKeyIcon(x, y, r, a) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.6); ctx.globalAlpha = a == null ? 1 : a;
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    const body = () => {
+      ctx.beginPath(); ctx.arc(-r * 0.45, 0, r * 0.38, 0, Math.PI * 2);
+      ctx.moveTo(-r * 0.07, 0); ctx.lineTo(r * 0.85, 0);
+      ctx.moveTo(r * 0.55, 0); ctx.lineTo(r * 0.55, r * 0.3);
+      ctx.moveTo(r * 0.8, 0); ctx.lineTo(r * 0.8, r * 0.36);
+    };
+    ctx.strokeStyle = "#5a3200"; ctx.lineWidth = r * 0.34; body(); ctx.stroke();
+    ctx.strokeStyle = UI.gold; ctx.lineWidth = r * 0.2; body(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,250,210,0.85)"; ctx.lineWidth = r * 0.06;
+    ctx.beginPath(); ctx.arc(-r * 0.45, 0, r * 0.38, Math.PI * 1.1, Math.PI * 1.7); ctx.stroke();
+    ctx.restore();
+  }
+  // Kilit: çıkış borusunun üstünde; anahtar alınınca halkası kalkıp kaybolur
+  function drawLock(x, y, r, open, shake) {
+    ctx.save(); ctx.translate(x + Math.sin(time * 50) * 5 * shake, y); ctx.globalAlpha = 1 - open;
+    ctx.lineWidth = r * 0.22; ctx.strokeStyle = "#8a96a8";
+    ctx.beginPath(); ctx.arc(0, -r * 0.25 - open * r * 0.5, r * 0.36, Math.PI, 0); ctx.lineTo(r * 0.36, -r * 0.05 - open * r * 0.5); ctx.moveTo(-r * 0.36, -r * 0.25 - open * r * 0.5); ctx.lineTo(-r * 0.36, -r * 0.05 - open * r * 0.5); ctx.stroke();
+    const g = ctx.createLinearGradient(0, -r * 0.1, 0, r * 0.6); g.addColorStop(0, "#ffd75a"); g.addColorStop(1, "#c98712");
+    ctx.fillStyle = g; ctx.strokeStyle = "#5a3200"; ctx.lineWidth = r * 0.1;
+    ctx.beginPath(); ctx.roundRect(-r * 0.55, -r * 0.1, r * 1.1, r * 0.75, r * 0.14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#5a3200"; ctx.beginPath(); ctx.arc(0, r * 0.18, r * 0.11, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(-r * 0.05, r * 0.18, r * 0.1, r * 0.25);
+    ctx.restore();
+  }
+  function drawKeyAndLock() {
+    if (!state.key) return;
+    keyFx.shake = Math.max(0, keyFx.shake - 0.03);
+    const ki = E.idx(state, state.key.x, state.key.y);
+    const [kx, ky] = cellCenter(ki), r = G.cell * 0.3;
+    if (!keyFx.got) {
+      const on = net.hasKey, bob = Math.sin(time * 3) * G.cell * 0.03;
+      const gg = ctx.createRadialGradient(kx, ky, 0, kx, ky, G.cell * 0.5);
+      gg.addColorStop(0, `rgba(255,225,110,${on ? 0.55 : 0.3 + 0.12 * Math.sin(time * 4)})`); gg.addColorStop(1, "rgba(255,225,110,0)");
+      ctx.fillStyle = gg; ctx.fillRect(kx - G.cell, ky - G.cell, G.cell * 2, G.cell * 2);
+      drawKeyIcon(kx, ky + bob, r);
+    } else if (keyFx.fly && keyFx.fly.t < 1) { // anahtar sincaba uçar
+      keyFx.fly.t = Math.min(1, keyFx.fly.t + 0.05);
+      const q = ease.out(keyFx.fly.t);
+      drawKeyIcon(lerp(keyFx.fly.x, hero.x, q), lerp(keyFx.fly.y, hero.y - G.cell * 0.3, q) - Math.sin(q * Math.PI) * G.cell * 0.4, r * (1 - 0.4 * q), 1 - q * 0.6);
+    }
+    const [lx, ly] = sidePoint(state.end.x, state.end.y, state.end.side, hasChest() ? 0.9 : 0.85);
+    if (keyFx.lock < 1) drawLock(lx, ly, G.cell * 0.32, keyFx.lock, keyFx.shake);
   }
   function reachTreasure() {
     if (!hasChest()) { finishLevel(); return; }
@@ -517,9 +580,12 @@
     anim(delay || 500, null, () => { Sound.win(); winPanel = { t: 0 }; });
   }
 
+  // 13 Ara: Potion Sort'la aynı akış. İlk 5 bölüm (hamle sınırsız alıştırma) art arda oynanır, ana ekran yok;
+  // 5. bölümden ve sonraki her bölümden sonra ana ekrana dönülür.
+  const TUTORIAL_LEVELS = 5;
   function nextLevel() {
     Sound.click();
-    if (levelIdx + 1 < LEVELS.length) startLevel(levelIdx + 1);
+    if (levelIdx + 1 < TUTORIAL_LEVELS) startLevel(levelIdx + 1);
     else goHome();
   }
   function goHome() {
@@ -823,6 +889,7 @@
     if (levelIdx === 2 && !progress.done[2]) return "tut3";
     if (levelIdx === 3 && !progress.done[3]) return "tut4";
     if (levelIdx === 5 && !progress.done[5] && !history.length) return "tutMoves";
+    if (level.key && levelIdx === LEVELS.findIndex((l) => l.key) && !progress.done[levelIdx] && history.length < 4) return "intro_key";
     return "";
   }
   function drawTutorialText() {
@@ -834,6 +901,11 @@
     lines.forEach((ln, k) => text(ln, G.gx + G.gw / 2, y0 + k * 24, 19, "#ffffff"));
     // İlk 4 bölümde el, dokunulacak sıradaki boruyu gösterir (13 Ara: emoji her telefonda çıkmıyordu, el kodla çizildi;
     // Potion Sort'taki gibi önce nereye dokunulacağı işaretlensin)
+    if (key === "intro_key" && !finale && !overlay) { // anahtarın yerini göster
+      const [kx, ky] = cellCenter(E.idx(state, state.key.x, state.key.y)), q = (time * 1.4) % 1;
+      ctx.save(); ctx.strokeStyle = rgba(UI.goldLight, 0.9 * (1 - q)); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(kx, ky, G.cell * (0.3 + 0.25 * q), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
     if (levelIdx <= 3 && !progress.done[levelIdx] && !finale && !overlay) {
       const i = nextTapCell();
       if (i >= 0) {
@@ -858,7 +930,7 @@
       for (let x = 0; x < state.w; x++) { const c = state.cells[y * state.w + x]; r.push(c ? c.t + c.r + (c.fixed ? "*" : "") : "."); }
       rows.push(r.join(" "));
     }
-    const sol = E.solve({ grid: rows, start: state.start, end: state.end });
+    const sol = E.solve({ grid: rows, start: state.start, end: state.end, key: state.key });
     const step = sol && sol.path.find((p) => p.taps > 0);
     tapHint = { k, i: step ? step.i : -1 };
     return tapHint.i;
@@ -1662,7 +1734,8 @@
     glossyShape(pillPath(bx - bw / 2 + 3 + fw / 2, by, fw, bh - 6), "#FFE27A", "#EE9A1A", 0, 0.4);
     text(T("loading"), bx, by + 30, 15, "#ffffff");
     if (real >= 1 && loading.shown > 0.985) {
-      screen = "home"; homeT = 0;
+      if ((progress.current || 0) < TUTORIAL_LEVELS) startLevel(progress.current || 0); // öğreticide ana ekran yok
+      else { screen = "home"; homeT = 0; }
       splashVid.pause(); splashVid.removeAttribute("src"); splashVid.load(); splashVid.remove(); // belleği boşalt
       refreshLayer(); setTimeout(refreshLayer, 300); // video sonrası iPhone canvas'ı bulanık bırakıyordu
     }
@@ -1678,6 +1751,7 @@
     drawEntrance();
     for (let i = 0; i < state.cells.length; i++) drawTile(i);
     drawChest();
+    drawKeyAndLock();
     drawHero();
     drawParticles();
     drawTopBar();

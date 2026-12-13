@@ -6,6 +6,8 @@
 //   big:  [i, ...]        büyük şişe: 2 kat yer (8 birim). O renkten bölümde 8 birim olur
 //   vine: { i: "R", ... } sarmaşıklı şişe: kilitli; R renginin şişesi tamamlanınca sarmaşık çözülür
 //   funnel: [i, ...]      huni şişe: içine dökülür, içinden dökülmez
+//   mix: { at: i, a: "B", b: "Y", c: "G" }  (13 Ara) sihirli karışım şişesi: içine sadece a ve b dökülür;
+//         yarısı a yarısı b dolunca hepsi c olur ve şişe kapanır. Bölümde a ve b'den 4'ün katı + 2 birim olur, c'den 0.
 (function (root) {
   "use strict";
 
@@ -21,18 +23,19 @@
       lock: b.map((x, i) => (level.vine && level.vine[i]) || null),
       funnel: b.map((x, i) => has(level.funnel, i)),
       hid: b.map((x, i) => (has(level.fog, i) ? Math.max(0, x.length - topRun(x)) : 0)),
+      mix: b.map((x, i) => (level.mix && level.mix.at === i ? level.mix : null)),
     };
     for (let i = 0; i < n; i++) if (s.corked[i]) s.hid[i] = 0;
     return s;
   }
 
   function cloneState(s) {
-    return { cap: s.cap, b: s.b.map((x) => x.slice()), caps: s.caps.slice(), corked: s.corked.slice(), lock: s.lock.slice(), funnel: s.funnel.slice(), hid: s.hid.slice() };
+    return { cap: s.cap, b: s.b.map((x) => x.slice()), caps: s.caps.slice(), corked: s.corked.slice(), lock: s.lock.slice(), funnel: s.funnel.slice(), hid: s.hid.slice(), mix: s.mix.slice() };
   }
 
   // Devam etmek için gelen boş şişe
   function addEmpty(s) {
-    s.b.push([]); s.caps.push(s.cap); s.corked.push(false); s.lock.push(null); s.funnel.push(false); s.hid.push(0);
+    s.b.push([]); s.caps.push(s.cap); s.corked.push(false); s.lock.push(null); s.funnel.push(false); s.hid.push(0); s.mix.push(null);
   }
 
   function isComplete(arr, cap) {
@@ -55,7 +58,9 @@
     if (!a.length || s.corked[i] || s.corked[j]) return false;
     if (s.lock[i] || s.lock[j] || s.funnel[i]) return false;
     if (t.length >= s.caps[j]) return false;
-    return t.length === 0 || t[t.length - 1] === a[a.length - 1];
+    const c = a[a.length - 1], m = s.mix[j];
+    if (m) return c === m.a || c === m.b; // karışım şişesine sadece tarifteki iki renk; üst üste farklı renk olabilir
+    return t.length === 0 || t[t.length - 1] === c;
   }
 
   // Hamleyi uygular: kaç birim döküldü, hedef kapandı mı, sis açıldı mı, hangi sarmaşıklar çözüldü.
@@ -66,13 +71,19 @@
     for (let k = 0; k < n; k++) t.push(a.pop());
     let revealed = false;
     if (s.hid[i] && a.length <= s.hid[i]) { s.hid[i] = Math.max(0, a.length - topRun(a)); revealed = true; }
-    let corkedNow = false;
+    let corkedNow = false, mixed = null;
     const unlocked = [];
-    if (isComplete(t, s.caps[j])) {
-      s.corked[j] = true; corkedNow = true; s.hid[j] = 0;
-      for (let k = 0; k < s.lock.length; k++) if (s.lock[k] === c) { s.lock[k] = null; unlocked.push(k); }
+    const m = s.mix[j];
+    if (m && t.length === s.caps[j]) { // yarısı a yarısı b ise karışır
+      const na = t.filter((x) => x === m.a).length, nb = t.filter((x) => x === m.b).length;
+      if (na * 2 === s.caps[j] && nb * 2 === s.caps[j]) { for (let k = 0; k < t.length; k++) t[k] = m.c; mixed = m.c; }
     }
-    return { n, color: c, corkedNow, revealed, unlocked };
+    if (isComplete(t, s.caps[j]) && (!m || mixed)) {
+      const cc = t[0];
+      s.corked[j] = true; corkedNow = true; s.hid[j] = 0;
+      for (let k = 0; k < s.lock.length; k++) if (s.lock[k] === cc) { s.lock[k] = null; unlocked.push(k); }
+    }
+    return { n, color: c, corkedNow, revealed, unlocked, mixed };
   }
 
   function isWon(s) {
@@ -90,7 +101,7 @@
       const triedEmpty = {};
       for (let j = 0; j < s.b.length; j++) {
         if (!canPour(s, i, j)) continue;
-        if (!s.b[j].length && !s.funnel[j]) {
+        if (!s.b[j].length && !s.funnel[j] && !s.mix[j]) {
           const kind = s.caps[j];
           if ((uniform && kind === s.caps[i]) || triedEmpty[kind]) continue; // aynı boydaki boş şişeler birbirinin aynısı
           triedEmpty[kind] = true;
@@ -103,7 +114,7 @@
 
   // Şişeler yer değiştirse de durum aynıdır: sıralı anahtar (şişenin türü de anahtarda).
   function key(s) {
-    return s.b.map((x, i) => s.caps[i] + (s.corked[i] ? "#" : "") + (s.lock[i] ? "~" + s.lock[i] : "") + (s.funnel[i] ? "v" : "") + ":" + x.join("")).sort().join("|");
+    return s.b.map((x, i) => s.caps[i] + (s.corked[i] ? "#" : "") + (s.lock[i] ? "~" + s.lock[i] : "") + (s.funnel[i] ? "v" : "") + (s.mix[i] ? "m" : "") + ":" + x.join("")).sort().join("|");
   }
 
   // En kısa çözüm (BFS). Çözüm yoksa null.
@@ -190,7 +201,13 @@
       if (s.length > st.caps[i]) return "Şişe kapasiteden dolu: " + s;
       for (const c of s) count[c] = (count[c] || 0) + 1;
     }
-    for (const c in count) if (count[c] % cap !== 0) return "Renk " + c + " " + count[c] + " birim (" + cap + "'ün katı olmalı)";
+    const mx = level.mix;
+    for (const c in count) {
+      const want = mx && (c === mx.a || c === mx.b) ? cap / 2 : 0; // karışıma giden yarım şişe
+      if ((count[c] - want) % cap !== 0) return "Renk " + c + " " + count[c] + " birim (" + cap + "'ün katı" + (want ? " + " + want : "") + " olmalı)";
+    }
+    if (mx && (!count[mx.a] || !count[mx.b] || count[mx.c])) return "Karışım: " + mx.a + " ve " + mx.b + " olmalı, " + mx.c + " olmamalı";
+    if (mx && level.bottles[mx.at] !== "") return "Karışım şişesi boş başlamalı";
     if (level.big) for (const i of level.big) {
       if (!Object.keys(count).some((c) => count[c] === cap * 2)) return "Büyük şişe var ama 8 birimlik renk yok";
     }

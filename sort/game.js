@@ -50,6 +50,8 @@
       intro_big: "The big bottle holds 8! Fill it with a single color.",
       intro_vine: "The vine locks this bottle. Finish a bottle of the vine's color to free it.",
       intro_funnel: "You can pour into the funnel bottle, but not out of it. Fill it carefully!",
+      intro_mix: "This magic flask mixes potions! Fill it half blue, half yellow and it turns green. Watch:", mix2: "Good! Now add the other color. Half and half, then it mixes!", mix3: "You made a green potion yourself!", mixAgain: "The recipe is on the magic flask. Fill it half and half!",
+      mixOnly: "Only the recipe colors go into the magic flask!", mixHalf: "It must be half and half to mix!",
       intro_colorM: "A new potion color: plum!",
       intro_colorN: "A new potion color: navy!",
     },
@@ -81,6 +83,8 @@
       intro_big: "Büyük şişeye 8 birim sığar! Onu tek renkle doldur.",
       intro_vine: "Sarmaşık bu şişeyi kilitliyor. Sarmaşığın rengindeki şişeyi bitirince çözülür.",
       intro_funnel: "Huni şişeye dökebilirsin ama ondan dökemezsin. Dikkatli doldur!",
+      intro_mix: "Bu sihirli şişe iksirleri karıştırır! Yarısı mavi, yarısı sarı olunca yeşil olur. Bak:", mix2: "Güzel! Şimdi öteki rengi ekle. Yarı yarıya olunca karışır!", mix3: "Yeşil iksiri kendin yaptın!", mixAgain: "Tarif sihirli şişenin üstünde. Yarı yarıya doldur!",
+      mixOnly: "Sihirli şişeye sadece tarifteki renkler girer!", mixHalf: "Karışması için yarı yarıya olmalı!",
       intro_colorM: "Yeni bir iksir rengi: mürdüm!",
       intro_colorN: "Yeni bir iksir rengi: lacivert!",
     },
@@ -275,7 +279,7 @@
   })();
 
   // ---------- Müzik (13 Ara, kodla üretiliyor) ----------
-  // Kısa bir döngü: akor sırası + arpej + bas (+ Pipe Out'ta hafif çalkalama). Ses efektlerinden ayrı kanal; ayarlardaki
+  // Kısa bir döngü: akor sırası + arpej + bas (+ Pipe Quest'te hafif çalkalama). Ses efektlerinden ayrı kanal; ayarlardaki
   // Müzik anahtarı açıp kapatır. Daha kaliteli bir müzik sonraya kaldı (write-up'a not).
   const Music = (() => {
     const N = (m) => 440 * Math.pow(2, (m - 69) / 12); // MIDI nota → frekans
@@ -579,7 +583,7 @@
     level = LEVELS[levelIdx];
     history = []; selected = -1; anims = []; particles = []; streams = [];
     finale = null; winPanel = null; pufCount = 0; stuckCount = 0; overlay = null;
-    shuffleMode = false; extraBottles = 0; levelEssence = 0;
+    shuffleMode = false; extraBottles = 0; levelEssence = 0; mixPoured = false; mixDone = false;
     cauldron.color = BREW; cauldron.glow = 0; cauldron.ripples = [];
     if (isFlower()) { state = null; views = []; G.shelves = []; startBox(); screen = "game"; return; }
     bst = null; bxv = []; bsel = null;
@@ -623,6 +627,7 @@
   const BOOSTERS = { undo: { coin: 200, ess: 2 }, shuffle: { coin: 400, ess: 3 }, bottle: { coin: 600, ess: 5 } };
   const BOOSTER_FROM = 5, MAX_EXTRA = 2; // 6. bölümden itibaren (öğreticiden sonra); bölüm başına en fazla 2 ek şişe
   let shuffleMode = false, extraBottles = 0, levelEssence = 0;
+  let mixPoured = false, mixDone = false, mixDoneAt = 0; // karışım şişesine ilk döküş / ilk karışım (büyücü yazıları için)
   const boostersOn = () => screen === "game" && level && !isFlower() && levelIdx >= BOOSTER_FROM;
   function useBooster(id) {
     if (finale || winPanel || !state) return;
@@ -781,7 +786,11 @@
     const from = selected;
     selected = -1;
     if (E.canPour(state, from, i)) doPour(from, i);
-    else { shake(i); Sound.nope(); buzz(18); }
+    else {
+      shake(i); Sound.nope(); buzz(18);
+      const m = state.mix[i], c = state.b[from][state.b[from].length - 1];
+      if (m && c !== m.a && c !== m.b && state.b[i].length < state.caps[i]) showToast(T("mixOnly"));
+    }
   }
 
   function shake(i) { views[i].shakeT = 0; }
@@ -854,7 +863,10 @@
           checkWin();
         });
         t.busy--;
+        if (state.mix[j]) mixPoured = true;
+        if (res.mixed) { mixBottle(j, res); return; }
         syncVis(j);
+        if (state.mix[j] && state.b[j].length >= state.caps[j]) { showToast(T("mixHalf")); shake(j); Sound.nope(); }
         if (res.corkedNow) corkBottle(j);
         else checkWin();
         if (res.unlocked && res.unlocked.length) anim(380, null, () => res.unlocked.forEach(freeVine));
@@ -863,6 +875,29 @@
     Sound.click();
   }
 
+  // Karışma (13 Ara): iki renk girdap gibi döner, şişe parlar, hepsi yeni renge döner, sonra tıpa.
+  function mixBottle(j, res) {
+    const v = views[j], c = POTION[res.mixed];
+    v.busy++;
+    Sound.puf && Sound.puf(2);
+    anim(750, (p) => {
+      v.angle = Math.sin(p * Math.PI * 8) * 0.07 * (1 - p);
+      v.glow = p; v.glowC = c;
+      if (Math.random() < 0.5) {
+        const a = Math.random() * Math.PI * 2, r = G.bw * 0.3;
+        particles.push({ kind: "spark", x: v.hx + Math.cos(a) * r, y: v.hy + Math.sin(a) * G.bh * 0.25, vx: -Math.sin(a) * 90, vy: Math.cos(a) * 60 - 40, r: G.bw * (0.04 + Math.random() * 0.04), life: 0, max: 0.6, color: Math.random() < 0.5 ? c : "#ffffff", rot: 0, vr: 6, g: 0 });
+      }
+    }, () => {
+      v.angle = 0; v.busy--;
+      syncVis(j);
+      spawnPuf(v.hx, v.hy - G.bh * 0.1, c);
+      Sound.win();
+      buzz(30);
+      mixDone = true; mixDoneAt = time;
+      anim(500, (p) => { v.glow = 1 - p; }, () => { v.glow = 0; });
+      corkBottle(j);
+    });
+  }
   function corkBottle(j) {
     const v = views[j];
     v.busy++;
@@ -1798,8 +1833,9 @@
       ctx.beginPath(); ctx.ellipse(v.hx, v.hy + G.bh / 2, S.bw * (0.46 - lift * 0.1), G.bh * 0.025, 0, 0, Math.PI * 2); ctx.fill();
     }
     // arka hale (koyu zeminde mavi/mor kaybolmasın)
-    const haloC = v.glow > 0 && state.b[i].length ? POTION[state.b[i][0]] : "#a58cff";
-    const ha = v.glow > 0 ? 0.18 + v.glow * 0.3 : 0.13;
+    const magic = state.mix[i] && !state.corked[i];
+    const haloC = v.glow > 0 && state.b[i].length ? POTION[state.b[i][0]] : magic ? "#d08bff" : "#a58cff";
+    const ha = v.glow > 0 ? 0.18 + v.glow * 0.3 : magic ? 0.34 + Math.sin(time * 3) * 0.08 : 0.13;
     const hg = ctx.createRadialGradient(x, y, 0, x, y, G.bh * 0.62 * sc);
     hg.addColorStop(0, rgba(haloC, ha)); hg.addColorStop(1, rgba(haloC, 0));
     ctx.fillStyle = hg; ctx.fillRect(x - G.bh, y - G.bh, G.bh * 2, G.bh * 2);
@@ -1819,6 +1855,12 @@
     const bk = ctx.createLinearGradient(-o.halfW, 0, o.halfW, 0);
     bk.addColorStop(0, "rgba(190,200,255,0.16)"); bk.addColorStop(0.5, "rgba(190,200,255,0.04)"); bk.addColorStop(1, "rgba(190,200,255,0.13)");
     ctx.fillStyle = bk; ctx.fill();
+    if (magic) { // sihirli şişe: mor cam + içten parlama
+      bottlePath(S.outer);
+      const mg = ctx.createRadialGradient(0, G.bh * 0.1, 0, 0, G.bh * 0.1, G.bh * 0.5);
+      mg.addColorStop(0, `rgba(215,150,255,${0.42 + 0.1 * Math.sin(time * 3)})`); mg.addColorStop(1, "rgba(150,70,240,0.22)");
+      ctx.fillStyle = mg; ctx.fill();
+    }
 
     // sıvı
     const rp = rotatedPoly(v.angle, S);
@@ -1993,6 +2035,7 @@
       }
     }
     if (state.funnel[i] && !v.cork) drawFunnel(S, lipY);
+    if (magic) drawMagicFlask(S, lipY, state.mix[i]);
     const vineA = state.lock[i] ? 1 : v.vineA || 0;
     if (vineA > 0) drawVine(S, vineA, state.lock[i] || v.vineC, v);
     ctx.restore();
@@ -2017,6 +2060,75 @@
     ctx.fillStyle = UI.goldLight; ctx.strokeStyle = UI.ink; ctx.lineWidth = Math.max(1.2, S.bw * 0.025);
     ctx.beginPath(); ctx.moveTo(-as * 0.45, ay - as + bob); ctx.lineTo(as * 0.45, ay - as + bob); ctx.lineTo(as * 0.45, ay - as * 0.2 + bob); ctx.lineTo(as, ay - as * 0.2 + bob);
     ctx.lineTo(0, ay + as * 0.6 + bob); ctx.lineTo(-as, ay - as * 0.2 + bob); ctx.lineTo(-as * 0.45, ay - as * 0.2 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // Sihirli karışım şişesi (13 Ara): boynunda altın halka ve yıldız, etrafında dönen pırıltılar, üstünde tarif rozeti
+  // (a + b = c). Normal şişelerden ilk bakışta ayrılsın diye mor cam ve güçlü hale de var.
+  function drawMagicFlask(S, lipY, m) {
+    const o = S.outer, bw = S.bw, bh = G.bh;
+    // boyunda altın halka
+    const ry = lipY + S.lipH * 2.2, rw = o.halfN * 2.6, rh = Math.max(3, bh * 0.035);
+    const g = ctx.createLinearGradient(-rw / 2, 0, rw / 2, 0);
+    g.addColorStop(0, UI.goldDark); g.addColorStop(0.35, UI.goldLight); g.addColorStop(0.65, UI.gold); g.addColorStop(1, UI.goldDark);
+    ctx.fillStyle = g; ctx.strokeStyle = UI.ink; ctx.lineWidth = Math.max(1, bw * 0.02);
+    ctx.beginPath(); ctx.roundRect(-rw / 2, ry, rw, rh, rh / 2); ctx.fill(); ctx.stroke();
+    drawStar(0, ry + rh / 2, bw * 0.11, UI.goldLight, time * 1.5);
+    // gövdenin etrafında dönen 3 pırıltı
+    for (let k = 0; k < 3; k++) {
+      const a = time * 1.6 + k * 2.09, px = Math.cos(a) * o.halfW * 1.25, py = Math.sin(a * 0.7) * bh * 0.28 + bh * 0.05;
+      const front = Math.sin(a) > 0;
+      drawStar(px, py, bw * (front ? 0.08 : 0.05), front ? "#ffffff" : "#e5c2ff", a);
+    }
+    // tarif rozeti: a + b = c
+    const r = Math.max(5, bw * 0.13), gap = r * 2.55, by = lipY - bh * 0.15 + Math.sin(time * 2.4) * bh * 0.008;
+    const bwid = gap * 4 + r * 2.6;
+    ctx.fillStyle = "rgba(40,16,70,0.88)"; ctx.strokeStyle = UI.gold; ctx.lineWidth = Math.max(1.2, bw * 0.03);
+    ctx.beginPath(); ctx.roundRect(-bwid / 2, by - r * 1.45, bwid, r * 2.9, r * 1.45); ctx.fill(); ctx.stroke();
+    const dot = (x, c) => {
+      ctx.fillStyle = POTION[c]; ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = Math.max(1, r * 0.22);
+      ctx.beginPath(); ctx.arc(x, by, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.arc(x - r * 0.3, by - r * 0.3, r * 0.3, 0, Math.PI * 2); ctx.fill();
+    };
+    dot(-gap * 2, m.a); dot(0, m.b); dot(gap * 2, m.c);
+    text("+", -gap, by + 1, r * 2, "#ffffff"); text("=", gap, by + 1, r * 2, "#ffffff");
+  }
+  // Büyücünün gösterimi: balonun içinde küçük animasyon. a şişesi ve b şişesi sihirli şişeye dökülür,
+  // yarı yarıya dolunca girdap gibi dönüp c olur. 3,4 sn'lik döngü.
+  function drawMixDemo(x0, y0, w, h, m) {
+    const ph = (time % 3.4) / 3.4;
+    const vw = Math.min(30, w * 0.13), vh = h * 0.78, cy = y0 + h / 2;
+    const fa = clamp(ph / 0.28, 0, 1), fb = clamp((ph - 0.32) / 0.28, 0, 1), sw = clamp((ph - 0.64) / 0.14, 0, 1);
+    const vial = (cx, fill, color, tilt, magic) => {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(tilt);
+      ctx.fillStyle = magic ? "rgba(200,140,255,0.28)" : "rgba(220,230,255,0.25)";
+      ctx.beginPath(); ctx.roundRect(-vw / 2, -vh / 2, vw, vh, vw * 0.3); ctx.fill();
+      if (typeof fill === "number") {
+        ctx.save(); ctx.beginPath(); ctx.roundRect(-vw / 2, -vh / 2, vw, vh, vw * 0.3); ctx.clip();
+        ctx.fillStyle = color; ctx.fillRect(-vw / 2, vh / 2 - vh * 0.85 * fill, vw, vh);
+        ctx.restore();
+      } else fill(vw, vh);
+      ctx.strokeStyle = magic ? UI.gold : "rgba(80,50,120,0.8)"; ctx.lineWidth = magic ? 2.5 : 1.6;
+      ctx.beginPath(); ctx.roundRect(-vw / 2, -vh / 2, vw, vh, vw * 0.3); ctx.stroke();
+      ctx.restore();
+    };
+    const xa = x0 + w * 0.12, xb = x0 + w * 0.36, xf = x0 + w * 0.78;
+    const back = ph > 0.86; // döngü sonunda küçük şişeler yeniden dolar
+    vial(xa, back ? 0.5 : 0.5 * (1 - fa) + 0.0001, POTION[m.a], fa > 0 && fa < 1 ? 0.5 : 0);
+    text("+", (xa + xb) / 2, cy, 18, "#7a4a9a");
+    vial(xb, back ? 0.5 : 0.5 * (1 - fb) + 0.0001, POTION[m.b], fb > 0 && fb < 1 ? 0.5 : 0);
+    text("→", (xb + xf) / 2, cy, 20, "#7a4a9a");
+    vial(xf, (vw2, vh2) => {
+      ctx.save(); ctx.beginPath(); ctx.roundRect(-vw2 / 2, -vh2 / 2, vw2, vh2, vw2 * 0.3); ctx.clip();
+      const full = vh2 * 0.85, ha = full / 2 * fa, hb = full / 2 * fb;
+      if (sw < 1) {
+        ctx.fillStyle = POTION[m.a]; ctx.fillRect(-vw2 / 2, vh2 / 2 - ha, vw2, ha);
+        ctx.fillStyle = POTION[m.b]; ctx.fillRect(-vw2 / 2, vh2 / 2 - ha - hb, vw2, hb);
+      }
+      if (sw > 0) { ctx.globalAlpha = sw; ctx.fillStyle = POTION[m.c]; ctx.fillRect(-vw2 / 2, vh2 / 2 - full, vw2, full); ctx.globalAlpha = 1; }
+      ctx.restore();
+    }, null, 0, true);
+    if (fa > 0 && fa < 1) { ctx.fillStyle = POTION[m.a]; ctx.beginPath(); ctx.arc(lerp(xa, xf, fa), cy - vh * 0.55 - Math.sin(fa * Math.PI) * 12, 4, 0, Math.PI * 2); ctx.fill(); }
+    if (fb > 0 && fb < 1) { ctx.fillStyle = POTION[m.b]; ctx.beginPath(); ctx.arc(lerp(xb, xf, fb), cy - vh * 0.55 - Math.sin(fb * Math.PI) * 12, 4, 0, Math.PI * 2); ctx.fill(); }
+    if (sw > 0) for (let k = 0; k < 4; k++) drawStar(xf + Math.cos(time * 4 + k * 1.6) * vw, cy + Math.sin(time * 4 + k * 1.6) * vh * 0.45, 5, k % 2 ? UI.gold : "#ffffff", time * 3);
   }
   // Sarmaşıklı şişe (12 Ara): oyunun çizgi tarzında, gövdeye sarmal dolanan sarmaşık.
   // Arkadan geçen kısım ince ve soluk, önden geçen kısım kalın, dış çizgili; önde parlak yapraklar.
@@ -2308,6 +2420,13 @@
       return history.length ? "tut3" : "tut1";
     }
     if (levelIdx === 1 && !progress.done[1] && history.length < 2) return "rule";
+    if (level && level.mix && !isFlower()) { // karışım bölümleri: anlatım ilk karışıma kadar sürer
+      if (level.intro === "mix" && !progress.done[levelIdx]) {
+        if (mixDone) return time - mixDoneAt < 4 ? "mix3" : "";
+        return mixPoured ? "mix2" : "intro_mix";
+      }
+      if (!mixDone && history.length < 2) return "mixAgain";
+    }
     if (level && level.intro && !progress.done[levelIdx] && history.length < 2) return "intro_" + level.intro;
     if (isFlower() && !progress.done[levelIdx] && levelIdx === LEVELS.findIndex((l) => l.mode === "box")) {
       if (!fmoves) return bsel ? "box2" : "box1";
@@ -2325,18 +2444,19 @@
     if (cur) lines.push(cur);
     return lines;
   }
-  function drawBubble(dt) {
-    const key = wizardMessage();
-    if (key !== bubble.key) bubble = { key, t: 0 };
-    bubble.t += dt;
+  function drawBubble(dt, late) {
+    const key = late ? bubble.key : wizardMessage();
+    if (!late) { if (key !== bubble.key) bubble = { key, t: 0 }; bubble.t += dt; }
     if (!key) return;
+    const demo = (key === "intro_mix" || key === "mix2") && level && level.mix;
+    if (!!late !== !!demo) return; // gösterimli balon şişelerin üstüne çizilir
     const p = ease.back(Math.min(1, bubble.t / 0.3));
     const x1 = G.wizCx + G.wizH * 0.5, x2 = G.gx + G.gw - 12;
     const w = x2 - x1, size = clamp(w * 0.075, 13, 17), pad = 12;
     ctx.font = `400 ${size}px ${FONT}`;
     const lines = wrapLines(T(key), w - pad * 2);
-    const lh = size * 1.25, h = lines.length * lh + pad * 1.6;
-    const cy = G.wizCy - G.wizH * 0.08;
+    const lh = size * 1.25, demoH = demo ? Math.max(56, w * 0.3) : 0, h = lines.length * lh + pad * 1.6 + demoH;
+    const cy = G.wizCy - G.wizH * 0.08 + demoH / 2;
     ctx.save();
     ctx.translate(x1, cy); ctx.scale(p, p);
     // parşömen balon: yumuşak gölge, sıcak krem renk geçişi, ince altın kenar
@@ -2358,6 +2478,7 @@
     ctx.beginPath(); ctx.roundRect(8, -h / 2 + 4, w - 16, Math.min(8, h * 0.18), 4); ctx.fill();
     ctx.fillStyle = "#4a2660"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
     lines.forEach((ln, k) => ctx.fillText(ln, pad, -h / 2 + pad * 0.8 + lh * (k + 0.5)));
+    if (demo) drawMixDemo(pad, -h / 2 + pad * 0.8 + lh * lines.length, w - pad * 2, demoH - pad * 0.4, level.mix);
     ctx.restore();
   }
 
@@ -3057,6 +3178,13 @@
       const order = views.map((v, k) => k).sort((a, b) => (views[a].busy ? 1 : 0) - (views[b].busy ? 1 : 0) || (a === selected) - (b === selected));
       for (const k of order) drawBottle(k);
       drawStreams();
+      drawBubble(dt, true);
+      // karışım tanıtımında asa sihirli şişeyi gösterir (ilk döküşe kadar)
+      if (level.mix && level.intro === "mix" && !progress.done[levelIdx] && !mixPoured && !finale && !winPanel && !overlay) {
+        const fv = views[level.mix.at], bob = Math.sin(time * 4) * G.bh * 0.04;
+        const right = fv && fv.hx > G.gx + G.gw / 2; // asa şişenin yanından, gövdesini gösterir (rozetin üstüne binmesin)
+        if (fv && !fv.gone) drawWand(fv.hx + (right ? -1 : 1) * G.bw * 0.62 + bob, fv.hy + G.bh * 0.05, G.bw * 1.3, right);
+      }
     }
     drawParticles();
     drawTopBar();

@@ -5,6 +5,7 @@
 //   Sona "*" eklenirse boru sabittir, döndürülemez (ör. "I1*").
 // Kenarlar: 0 yukarı, 1 sağ, 2 aşağı, 3 sol. Her dokunuş boruyu saat yönünde 90° çevirir.
 // start: karakterin girdiği hücre ve kenar ({x, y, side}); end: hazineye çıkılan hücre ve kenar.
+// key (13 Ara, isteğe bağlı): {x, y}. Çıkış kilitli; yol önce anahtarın olduğu borudan geçmeli, sonra çıkışa.
 (function (root) {
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
   const BASE = { I: [0, 2], L: [0, 1], T: [1, 2, 3], X: [0, 1, 2, 3] };
@@ -20,7 +21,7 @@
       if (!tok || tok === ".") { cells.push(null); continue; }
       cells.push({ t: tok[0], r: +tok[1] % 4, fixed: tok.endsWith("*") });
     }
-    return { w, h, cells, start: level.start, end: level.end, moves: 0 };
+    return { w, h, cells, start: level.start, end: level.end, key: level.key || null, moves: 0 };
   }
   const cloneState = (s) => Object.assign({}, s, { cells: s.cells.map((c) => (c ? Object.assign({}, c) : null)) });
   const idx = (s, x, y) => y * s.w + x;
@@ -59,21 +60,54 @@
         connected.add(j); prev.set(j, i); queue.push(j);
       }
     }
-    const route = [];
-    if (reached) { let i = idx(s, end.x, end.y); while (i !== -1) { route.unshift(i); i = prev.get(i); } }
-    return { connected, reached, route };
+    // Anahtar: çıkışa bağlı olmak yetmez, anahtarın borusu da girişe bağlı olmalı.
+    const endLinked = reached;
+    const ki = s.key ? idx(s, s.key.x, s.key.y) : -1;
+    const hasKey = ki < 0 || connected.has(ki);
+    reached = endLinked && hasKey;
+    let route = [];
+    if (reached) {
+      if (ki < 0) { let i = idx(s, end.x, end.y); while (i !== -1) { route.unshift(i); i = prev.get(i); } }
+      else { // giriş → anahtar, sonra anahtar → çıkış (anahtar yan koldaysa sincap aynı yoldan geri döner)
+        const a = pathBetween(s, si, ki), b = pathBetween(s, ki, idx(s, end.x, end.y));
+        route = a.concat(b.slice(1));
+      }
+    }
+    return { connected, reached, route, endLinked, hasKey, keyIdx: ki };
+  }
+  // Bağlı borular içinde iki hücre arası en kısa hücre sırası (BFS)
+  function pathBetween(s, a, b) {
+    const prev = new Map([[a, -1]]), q = [a];
+    while (q.length) {
+      const i = q.shift();
+      if (i === b) break;
+      const x = i % s.w, y = (i / s.w) | 0, c = s.cells[i];
+      for (const o of openings(c.t, c.r)) {
+        const nx = x + DX[o], ny = y + DY[o];
+        if (!inGrid(s, nx, ny)) continue;
+        const j = idx(s, nx, ny), n = s.cells[j];
+        if (!n || prev.has(j) || !openings(n.t, n.r).includes((o + 2) % 4)) continue;
+        prev.set(j, i); q.push(j);
+      }
+    }
+    const out = [];
+    if (!prev.has(b)) return out;
+    for (let i = b; i !== -1; i = prev.get(i)) out.unshift(i);
+    return out;
   }
 
   // En az dokunuşla girişi çıkışa bağla (Dijkstra; durum = hücre + girilen kenar).
   function solve(level) {
     const s = makeState(level);
     const { start, end } = s;
+    const ki = s.key ? idx(s, s.key.x, s.key.y) : -1;
     const best = new Map();
-    const pq = [{ cost: 0, i: idx(s, start.x, start.y), side: start.side, path: [] }];
+    const i0 = idx(s, start.x, start.y);
+    const pq = [{ cost: 0, i: i0, side: start.side, path: [], k: ki < 0 || i0 === ki }];
     while (pq.length) {
       pq.sort((a, b) => a.cost - b.cost);
       const cur = pq.shift();
-      const key = cur.i * 4 + cur.side;
+      const key = (cur.i * 4 + cur.side) * 2 + (cur.k ? 1 : 0);
       if (best.has(key) && best.get(key) <= cur.cost) continue;
       best.set(key, cur.cost);
       const c = s.cells[cur.i];
@@ -88,13 +122,14 @@
           if (o === cur.side) continue;
           if (cur.path.some((p) => p.i === cur.i)) continue;
           const step = { i: cur.i, r, taps };
-          if (cur.i === idx(s, end.x, end.y) && o === end.side) {
+          if (cur.i === idx(s, end.x, end.y) && o === end.side && cur.k) {
             const path = cur.path.concat([step]);
             return { taps: cur.cost + taps, path, length: path.length };
           }
           const nx = x + DX[o], ny = y + DY[o];
           if (!inGrid(s, nx, ny) || !s.cells[idx(s, nx, ny)]) continue;
-          pq.push({ cost: cur.cost + taps, i: idx(s, nx, ny), side: (o + 2) % 4, path: cur.path.concat([step]) });
+          const ni = idx(s, nx, ny);
+          pq.push({ cost: cur.cost + taps, i: ni, side: (o + 2) % 4, path: cur.path.concat([step]), k: cur.k || ni === ki });
         }
       }
     }
@@ -111,7 +146,7 @@
     return minTaps + pad;
   }
 
-  const api = { DX, DY, BASE, openings, makeState, cloneState, rotate, trace, solve, moveLimit, idx };
+  const api = { DX, DY, BASE, openings, makeState, cloneState, rotate, trace, solve, moveLimit, idx, pathBetween };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.PipeEngine = api;
 })(typeof window !== "undefined" ? window : globalThis);
