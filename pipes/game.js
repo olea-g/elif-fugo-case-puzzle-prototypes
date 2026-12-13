@@ -190,6 +190,7 @@
     const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093];
     return {
       unlock,
+      get ac() { return ac; },
       get muted() { return muted; },
       toggle() {
         muted = !muted;
@@ -215,6 +216,79 @@
       },
       click() { tone(620, 0.05, { vol: 0.08, slide: 1.25 }); },
     };
+  })();
+
+  // ---------- Müzik (13 Ara, kodla üretiliyor) ----------
+  // Kısa bir döngü: akor sırası + arpej + bas (+ Pipe Out'ta hafif çalkalama). Ses efektlerinden ayrı kanal; ayarlardaki
+  // Müzik anahtarı açıp kapatır. Daha kaliteli bir müzik sonraya kaldı (write-up'a not).
+  const Music = (() => {
+    const N = (m) => 440 * Math.pow(2, (m - 69) / 12); // MIDI nota → frekans
+    let gain = null, timer = null, next = 0, step = 0, started = false;
+    const S = { bpm: 104, beats: 4, vol: 0.5, pluck: 0.065, pad: 0.012, bass: 0.075, bright: 4, bassBeat: 4, shaker: 0.025, chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], arp: [0, null, 2, 1, null, 2, 4, null], melody: [79, null, 76, null, 74, null, 76, null, null, null, 72, null, 74, null, null, null, 76, null, 72, null, 69, null, 72, null, null, null, 74, null, 72, null, null, null, 69, null, 72, null, 74, null, 76, null, 79, null, null, null, 76, null, null, null, 74, null, 72, null, 74, null, 76, null, 74, null, null, null, null, null, null, null] };
+    function ensure() {
+      const ac = Sound.ac;
+      if (!ac) return null;
+      if (!gain) { gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination); }
+      return ac;
+    }
+    function voice(ac, t, freq, dur, kind, vol) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      g.connect(gain);
+      if (kind === "pluck") { // çelesta / marimba: kısa, parlak
+        o.type = "sine"; o.frequency.setValueAtTime(freq, t);
+        const o2 = ac.createOscillator(), g2 = ac.createGain();
+        o2.type = "sine"; o2.frequency.setValueAtTime(freq * (S.bright || 4), t);
+        g2.gain.setValueAtTime(vol * 0.25, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.35);
+        o2.connect(g2); g2.connect(gain); o2.start(t); o2.stop(t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      } else if (kind === "pad") { // yumuşak arka akor
+        o.type = "triangle"; o.frequency.setValueAtTime(freq, t); o.detune.value = (Math.random() - 0.5) * 12;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.3); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      } else { // bas
+        o.type = "sine"; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      }
+      o.connect(g); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function shaker(ac, t, vol) {
+      const len = Math.floor(ac.sampleRate * 0.06), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = buf; f.type = "highpass"; f.frequency.value = 6000; g.gain.value = vol;
+      src.connect(f); f.connect(g); g.connect(gain); src.start(t);
+    }
+    function schedule() {
+      const ac = ensure();
+      if (!ac) return;
+      const spb = 60 / S.bpm / 2; // sekizlik süresi
+      while (next < ac.currentTime + 0.35) {
+        const perBar = S.beats * 2, bar = Math.floor(step / perBar) % S.chords.length, k = step % perBar;
+        const ch = S.chords[bar];
+        if (k === 0) {
+          voice(ac, next, N(ch[0] - 12), spb * perBar, "bass", S.bass);
+          for (const m of ch) voice(ac, next, N(m), spb * perBar * 1.05, "pad", S.pad);
+        }
+        if (S.bassBeat && k === S.bassBeat) voice(ac, next, N(ch[0] - 12 + 7), spb * 3, "bass", S.bass * 0.7);
+        const pat = S.arp[k];
+        if (pat != null) voice(ac, next, N(ch[pat % ch.length] + 12 * (Math.floor(pat / ch.length) + 1)), spb * 3.2, "pluck", S.pluck * (k === 0 ? 1.2 : 1));
+        const mel = S.melody && S.melody[(step) % S.melody.length];
+        if (mel != null) voice(ac, next + 0.002, N(mel), spb * 4, "pluck", S.pluck * 0.9);
+        if (S.shaker) shaker(ac, next, k % 2 ? S.shaker * 0.6 : S.shaker);
+        next += spb; step++;
+      }
+    }
+    function on() { return !!settings.music; }
+    function update() {
+      const ac = ensure();
+      if (!ac) return;
+      const want = on() && !document.hidden;
+      gain.gain.cancelScheduledValues(ac.currentTime);
+      gain.gain.setTargetAtTime(want ? S.vol : 0, ac.currentTime, 0.4);
+      if (want && !timer) { if (!started) { next = ac.currentTime + 0.1; started = true; } else next = Math.max(next, ac.currentTime + 0.05); timer = setInterval(schedule, 90); schedule(); }
+      if (!want && timer) { clearInterval(timer); timer = null; }
+    }
+    document.addEventListener("visibilitychange", update);
+    return { update };
   })();
   const buzz = (ms) => { if (!settings.vibration) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
@@ -1254,6 +1328,7 @@
     text(T(on ? "on" : "off"), on ? x - 12 : x + 12, y + 1, 13, "#ffffff");
     addHit(x, y, w + 10, h + 10, () => {
       if (key === "sound") Sound.toggle(); else { settings[key] = !settings[key]; saveSettings(); }
+      if (key === "music") Music.update();
       if (key === "vibration" && settings.vibration) buzz(20);
       Sound.click();
     });
@@ -1649,7 +1724,7 @@
 
   cv.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    Sound.unlock();
+    Sound.unlock(); Music.update();
     if (screen === "loading") return;
     const x = e.clientX, y = e.clientY;
     const hw = G.homeWiz;
