@@ -105,7 +105,9 @@
   function moveLimit(level, minTaps) {
     if (level.free) return Infinity; // ilk bölümler: sınır yok
     if (level.moves) return level.moves;
-    const pad = level.tag === "veryhard" ? 2 : level.tag === "hard" ? 3 : Math.max(4, Math.ceil(minTaps * 0.6));
+    // 13 Ara: zor 3 → 6, çok zor 2 → 4. Bir boruyu fazla çevirmek geri dönmek için 3 dokunuş daha yedirir;
+    // eski paylar tek hatayı bile affetmiyordu (oyuncu geri bildirimi).
+    const pad = level.tag === "veryhard" ? 4 : level.tag === "hard" ? 6 : Math.max(4, Math.ceil(minTaps * 0.6));
     return minTaps + pad;
   }
 

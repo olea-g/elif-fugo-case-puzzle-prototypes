@@ -6,7 +6,8 @@
 // M mürdüm (30. bölümde gelir), N lacivert (46. bölümde gelir, maviyle karışmasın diye mavinin yerine geçer).
 // Yeni renkler bazı bölümlerde başka bir rengin yerine geçer; renk sayısı ve zorluk değişmez (12 Ara).
 // tag: "hard" (zor) ya da "veryhard" (çok zor) — bölümün başında etiket olarak görünür.
-// mode: "flower" = çiçek bölümü (5, 15, 25, 35, 45). Raflar soldan sağa, iki ucu açık. Kurallar flower.js'de, üretim tools/flower_build.js.
+// mode: "box" = çiçek kutusu bölümü (5, 15, 25, 35, 45). 3 gözlü kutular, aynı çiçekten 3 tane toplanır. Kurallar box.js'de, üretim tools/box_build.js.
+// (13 Ara: eski iki ucu açık raflı çiçek bölümü oyuncuya anlaşılmaz geldi, kutulu hale çevrildi.)
 // 1-3 elle yapıldı (tanıtım). 4-50: tools/sort_build50.js ile zorluk eğrisine göre üretildi, hepsi çözülebilir.
 window.LEVELS = [
   // 1: 2 renk, affedicilik %100
@@ -17,8 +18,8 @@ window.LEVELS = [
   {"bottles":["GGGB","VVPB","VPBB","GPPV","",""]},
   // 4: 4 renk, affedicilik %86
   {"bottles":["GGPV","GPVG","BVVB","BBPP","",""]},
-  // 5 çiçek: 3 renk, raf 6, kısa raf 5, affedicilik %95 (12 Ara: ilk çiçek bölümü telefonda biraz zor geldi, kısa raf 4'ten 5'e)
-  {"mode":"flower","cap":6,"small":[5],"shelves":["BBGPGB","PPGBPB","GGPBGP",""]},
+  // 5 çiçek kutusu: 4 kutu, affedicilik %100 (hedef %100)
+  {"mode":"box","boxes":[["GPG"],["GP."],[".BB"],["P.B"]]},
   // 6: 5 renk, affedicilik %84
   {"bottles":["VGPV","YBBY","YGBV","PYPG","BGPV","",""]},
   // 7: 5 renk, affedicilik %81
@@ -37,8 +38,8 @@ window.LEVELS = [
   {"bottles":["GYBP","VPYR","YBGB","PVGV","RYRR","GBVP","",""],"fog":[1,4]},
   // 14 hard: 6 renk, 1 sisli + büyük şişe, affedicilik %46 (hedef %45)
   {"bottles":["VOOG","VGOP","RRVC","GCCV","ORPP","OPRO","CGOO",""],"tag":"hard","fog":[5],"big":[6]},
-  // 15 çiçek: 4 renk, raf 6, kısa raf 4, affedicilik %70
-  {"mode":"flower","cap":6,"small":[4],"shelves":["VGGBBP","VGVVPV","BPBBPG","VPGBPG",""]},
+  // 15 çiçek kutusu: 5 kutu, affedicilik %80 (hedef %80)
+  {"mode":"box","intro":"boxBack","boxes":[["BBG","VPP"],["VV.","BPG"],["VGV","GBB"],[".GP","BPG"],["V.P"]]},
   // 16: 6 renk, büyük şişe, affedicilik %71 (hedef %70)
   {"bottles":["YCGV","OOVB","GGCC","BBGY","COYC","CVBC","OYVC",""],"big":[6]},
   // 17: 6 renk, 2 sisli + büyük şişe, affedicilik %74 (hedef %73)
@@ -57,8 +58,8 @@ window.LEVELS = [
   {"bottles":["VOBR","OBWP","WYYR","PWYR","PWRO","VPOB","BVVY","",""],"vine":{"2":"V"}},
   // 24 hard: 7 renk, 2 sisli + sarmaşık, affedicilik %37 (hedef %37)
   {"bottles":["PGRB","OOGR","VYRB","BYBG","GYRP","VVOP","VOYP","",""],"tag":"hard","fog":[1,2],"vine":{"5":"B"}},
-  // 25 çiçek: 5 renk, raf 6, kısa raf 4, affedicilik %65
-  {"mode":"flower","cap":6,"small":[4],"shelves":["GVBVBY","PGVBVB","VVGBPB","PGPYYP","GYPGYY",""]},
+  // 25 çiçek kutusu: 6 kutu, affedicilik %72 (hedef %72)
+  {"mode":"box","boxes":[["V.Y","PGP"],["V.B","PVG"],["YB.","VGB"],["PGB"],["BGP","PBV"],["YGY","VYY"]]},
   // 26: 7 renk, 1 sisli + büyük şişe + sarmaşık, affedicilik %55 (hedef %57)
   {"bottles":["WVPB","YBRV","PBYR","PVPB","PYCW","WRCP","PRCP","YCVW","",""],"fog":[4],"big":[7],"vine":{"3":"C"}},
   // 27: 7 renk, 2 sisli, affedicilik %53 (hedef %54)
@@ -77,8 +78,8 @@ window.LEVELS = [
   {"bottles":["WWYC","CRYP","RPRV","VWRG","VCWW","WTWG","PPCG","GTYW","TYTV","",""],"fog":[4],"big":[8],"vine":{"7":"R"}},
   // 34 hard: 8 renk, sarmaşık, affedicilik %32 (hedef %33) — W yerine mürdüm
   {"bottles":["CYPV","MBPV","YRBG","BBVG","YPRY","PRCM","MCCR","GMVG","",""],"tag":"hard","vine":{"4":"G"}},
-  // 35 çiçek: 6 renk, raf 6, kısa raf 4, affedicilik %60
-  {"mode":"flower","cap":6,"small":[4],"shelves":["GPPGPV","POOGOB","VYBYOY","OPGBVY","GYBYVB","OVBVPG",""]},
+  // 35 çiçek kutusu: 7 kutu, affedicilik %66 (hedef %66)
+  {"mode":"box","boxes":[["..P","YGP"],["BYO","OPG"],["PP.","GOV"],["VVB","GOB"],["VVB"],["YPB","VOG"],["OBY","YGY"]]},
   // 36: 8 renk, 2 sisli + sarmaşık, affedicilik %56 (hedef %55) — W yerine mürdüm
   {"bottles":["GCMY","RCYG","GRMM","GOVM","CTCT","YVTT","OVRO","VORY","",""],"fog":[2,3],"vine":{"1":"M"}},
   // 37: 8 renk, büyük şişe, affedicilik %51 (hedef %50)
@@ -97,8 +98,8 @@ window.LEVELS = [
   {"bottles":["CTTB","BVCC","MMPW","TBPO","PCCW","WGPO","MCGM","CVVG","WBTO","OVCG","",""],"fog":[4],"big":[9],"funnel":[11]},
   // 44 hard: 9 renk, 2 sisli + sarmaşık + huni, affedicilik %27 (hedef %25) — R yerine mürdüm
   {"bottles":["OVYC","MMOT","PGVO","YTMG","TPTY","VBCG","BBPB","POMC","GVCY","",""],"tag":"hard","fog":[6,7],"vine":{"8":"M"},"funnel":[10]},
-  // 45 çiçek: 7 renk, raf 6, kısa raf 4, affedicilik %55
-  {"mode":"flower","cap":6,"small":[4],"shelves":["GRORBY","OBGPRV","BVOPVG","BOPGRP","PBVYOY","OYVVBR","PYYGRG",""]},
+  // 45 çiçek kutusu: 8 kutu, affedicilik %71 (hedef %60)
+  {"mode":"box","boxes":[["ORY","ORP"],["R.O","POG"],["BPB"],["O.G","OVY"],["RPY","YPG"],["B.V","RBV"],["VGG","YYG"],["RBV","VPB"]]},
   // 46: 9 renk, sarmaşık, affedicilik %34 (hedef %36) — B yerine lacivert
   {"bottles":["OYYT","CGCW","WOTT","VPYV","OGGN","YNGV","PCTV","WPCW","NNOP","",""],"intro":"colorN","vine":{"1":"N"}},
   // 47: 9 renk, 2 sisli + büyük şişe, affedicilik %32 (hedef %33) — C yerine mürdüm

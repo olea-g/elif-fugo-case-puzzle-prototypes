@@ -16,7 +16,7 @@
       level: "Level {n}", levelShort: "Level", loading: "Loading...", hard: "HARD", veryhard: "VERY HARD", moves: "Moves",
       found: "Treasure Found!", levelDone: "Level Complete!", allDone: "All Treasures Found!", next: "Next", home: "Home",
       play: "Play", comingSoon: "New adventures coming soon!",
-      tut1: "Tap the pipe to turn it!", tut2: "Bends turn the path. Keep tapping!", tut3: "Lead the squirrel to the treasure!", tut4: "Some pipes lead nowhere!", tutMoves: "Watch out, moves are limited now!",
+      tut1: "The squirrel wants the treasure, but the way is blocked! Tap the pipe to turn it.", tut2: "Bends turn the path. Keep tapping!", tut3: "Lead the squirrel to the treasure!", tut4: "Some pipes lead nowhere!", tutMoves: "Watch out, moves are limited now!",
       settings: "Settings", music: "Music", sound: "Sound", vibration: "Vibration", notifications: "Notifications",
       on: "ON", off: "OFF", support: "Support", restore: "Restore Purchases", changeName: "Change Name", privacy: "Privacy",
       language: "Language: English", deleteProgress: "Delete Progress", soon: "Coming soon!",
@@ -25,13 +25,13 @@
       homeBtn: "Home", quitTitle: "Leave the level?", quitBody: "If you leave now, you will lose a life.", keepPlaying: "Keep Playing", quitBtn: "Leave", lives: "Lives full!", levelList: "Levels",
       stuckTitle: "Out of Moves!", stuckBody: "The path isn't finished yet.",
       continueGold: "+5 Moves for {n}", shopTitle: "Get Coins", testBuy: "Prototype: no real payment",
-      giveUp: "Give Up (-1 life, {n} left)", navHome: "Home", leagueLocked: "League unlocks at level {n}", welcomeTitle: "Welcome Pack", welcomeLives: "1 hour", welcomeEnds: "Ends in {n}", welcomeValue: "x5 VALUE", welcomeBought: "Welcome Pack: +6,000 coins, 1 hour unlimited lives!", noLives: "No lives left! Next life in {n} min.", nextLife: "Next life in {n} min.", extraMoves: "+5 moves!",
+      giveUp: "Give Up", navHome: "Home", leagueLocked: "League unlocks at level {n}", welcomeTitle: "Welcome Pack", welcomeLives: "1 hour", welcomeEnds: "Ends in {n}", welcomeValue: "x5 VALUE", welcomeBought: "Welcome Pack: +6,000 coins, 1 hour unlimited lives!", noLives: "No lives left! Next life in {n} min.", nextLife: "Next life in {n} min.", extraMoves: "+5 moves!",
     },
     tr: {
       level: "Bölüm {n}", levelShort: "Bölüm", loading: "Yükleniyor...", hard: "ZOR", veryhard: "ÇOK ZOR", moves: "Hamle",
       found: "Hazine Bulundu!", levelDone: "Bölüm Tamam!", allDone: "Tüm Hazineler Bulundu!", next: "Devam", home: "Ana Ekran",
       play: "Oyna", comingSoon: "Yeni maceralar yakında!",
-      tut1: "Boruya dokun, döndür!", tut2: "Dirsek yolu döndürür. Dokunmaya devam et!", tut3: "Sincabı hazineye ulaştır!", tut4: "Bazı borular hiçbir yere gitmiyor!", tutMoves: "Dikkat, artık hamlen sınırlı!",
+      tut1: "Sincap hazineye gitmek istiyor ama yol kapalı! Boruya dokun, döndür.", tut2: "Dirsek yolu döndürür. Dokunmaya devam et!", tut3: "Sincabı hazineye ulaştır!", tut4: "Bazı borular hiçbir yere gitmiyor!", tutMoves: "Dikkat, artık hamlen sınırlı!",
       settings: "Ayarlar", music: "Müzik", sound: "Ses", vibration: "Titreşim", notifications: "Bildirimler",
       on: "AÇIK", off: "KAPALI", support: "Destek", restore: "Satın Alımları Geri Yükle", changeName: "İsim Değiştir", privacy: "Gizlilik",
       language: "Dil: Türkçe", deleteProgress: "İlerlemeyi Sil", soon: "Yakında!",
@@ -40,7 +40,7 @@
       homeBtn: "Ana Ekran", quitTitle: "Bölümden çıkılsın mı?", quitBody: "Şimdi çıkarsan 1 can kaybedersin.", keepPlaying: "Devam Et", quitBtn: "Çık", lives: "Canların dolu!", levelList: "Bölümler",
       stuckTitle: "Hamlen Bitti!", stuckBody: "Yol daha tamamlanmadı.",
       continueGold: "{n} Altınla +5 Hamle", shopTitle: "Altın Al", testBuy: "Prototip: gerçek ödeme yok",
-      giveUp: "Vazgeç (-1 can, kalan: {n})", navHome: "Ana Ekran", leagueLocked: "Lig {n}. bölümde açılır", welcomeTitle: "Hoş Geldin Paketi", welcomeLives: "1 saat", welcomeEnds: "Bitmesine {n}", welcomeValue: "x5 DEĞER", welcomeBought: "Hoş Geldin Paketi: +6.000 altın, 1 saat sınırsız can!", noLives: "Canın kalmadı! Yeni can {n} dk sonra.", nextLife: "Yeni can {n} dk sonra.", extraMoves: "+5 hamle!",
+      giveUp: "Vazgeç", navHome: "Ana Ekran", leagueLocked: "Lig {n}. bölümde açılır", welcomeTitle: "Hoş Geldin Paketi", welcomeLives: "1 saat", welcomeEnds: "Bitmesine {n}", welcomeValue: "x5 DEĞER", welcomeBought: "Hoş Geldin Paketi: +6.000 altın, 1 saat sınırsız can!", noLives: "Canın kalmadı! Yeni can {n} dk sonra.", nextLife: "Yeni can {n} dk sonra.", extraMoves: "+5 hamle!",
     },
   };
   // Dil telefonun diline göre seçilir (Türkçe değilse İngilizce). Deneme için: ?lang=tr / ?lang=en
@@ -758,12 +758,110 @@
     const lines = wrapLines(T(key), G.gw - 50);
     const y0 = G.areaTop - 14 - (lines.length - 1) * 12;
     lines.forEach((ln, k) => text(ln, G.gx + G.gw / 2, y0 + k * 24, 19, "#ffffff"));
-    // 1. bölümde el işareti
-    if (levelIdx === 0 && !finale) {
-      const [cx, cy] = cellCenter(0);
-      ctx.font = `${Math.round(G.cell * 0.45)}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("👆", cx + G.cell * 0.15, cy + G.cell * 0.55 + Math.sin(time * 6) * 8);
+    // İlk 4 bölümde el, dokunulacak sıradaki boruyu gösterir (13 Ara: emoji her telefonda çıkmıyordu, el kodla çizildi;
+    // Potion Sort'taki gibi önce nereye dokunulacağı işaretlensin)
+    if (levelIdx <= 3 && !progress.done[levelIdx] && !finale && !overlay) {
+      const i = nextTapCell();
+      if (i >= 0) {
+        const [cx, cy] = cellCenter(i);
+        // atan halka: "buraya dokun" (13 Ara: el, palamut, ok ve kalın halka denendi; ince halkada kalındı)
+        const q = (time * 1.4) % 1;
+        ctx.save();
+        ctx.strokeStyle = rgba(UI.goldLight, 0.9 * (1 - q)); ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, G.cell * (0.25 + 0.25 * q), 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
     }
+  }
+  // Çözüm yolunda hâlâ döndürülmesi gereken ilk boru (yoksa -1). Durum değişince yeniden hesaplanır.
+  let tapHint = { k: "", i: -1 };
+  function nextTapCell() {
+    const k = state.cells.map((c) => (c ? c.r : ".")).join("");
+    if (tapHint.k === k) return tapHint.i;
+    const rows = [];
+    for (let y = 0; y < state.h; y++) {
+      const r = [];
+      for (let x = 0; x < state.w; x++) { const c = state.cells[y * state.w + x]; r.push(c ? c.t + c.r + (c.fixed ? "*" : "") : "."); }
+      rows.push(r.join(" "));
+    }
+    const sol = E.solve({ grid: rows, start: state.start, end: state.end });
+    const step = sol && sol.path.find((p) => p.taps > 0);
+    tapHint = { k, i: step ? step.i : -1 };
+    return tapHint.i;
+  }
+  // Dönme oku: hücrenin etrafında 3/4 daire, ucunda ok başı; yavaşça döner ve nabız gibi atar.
+  function drawTurnArrow(x, y, r) {
+    const a0 = time * 2.2, span = Math.PI * 1.45, pulse = 1 + Math.sin(time * 6) * 0.05;
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(pulse, pulse);
+    ctx.lineCap = "round";
+    const lw = Math.max(4, r * 0.16);
+    for (const [w, c] of [[lw + 5, "rgba(22,54,95,0.75)"], [lw, UI.gold], [lw * 0.35, "rgba(255,250,220,0.9)"]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.arc(0, 0, r, a0, a0 + span); ctx.stroke();
+    }
+    // ok başı (saat yönü)
+    const ae = a0 + span, hx = Math.cos(ae) * r, hy = Math.sin(ae) * r, tx = -Math.sin(ae), ty = Math.cos(ae);
+    const nx = Math.cos(ae), ny = Math.sin(ae), L = r * 0.42;
+    ctx.fillStyle = UI.gold; ctx.strokeStyle = "rgba(22,54,95,0.85)"; ctx.lineWidth = 3; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(hx + tx * L, hy + ty * L);
+    ctx.lineTo(hx + nx * L * 0.62, hy + ny * L * 0.62);
+    ctx.lineTo(hx - nx * L * 0.62, hy - ny * L * 0.62);
+    ctx.closePath(); ctx.stroke(); ctx.fill();
+    ctx.restore();
+  }
+  // Palamut (kullanılmıyor). (x, y) ortası, u boyu.
+  function drawAcorn(x, y, u) {
+    ctx.save();
+    ctx.translate(x, y);
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, u * 0.9);
+    glow.addColorStop(0, rgba(UI.goldLight, 0.85)); glow.addColorStop(0.5, rgba(UI.goldLight, 0.35)); glow.addColorStop(1, rgba(UI.goldLight, 0));
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, u * 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+    ctx.strokeStyle = "#3a1f0c"; ctx.lineWidth = Math.max(2, u * 0.07); ctx.lineJoin = "round";
+    // gövde (ucu aşağıda: boruyu gösterir)
+    const g = ctx.createLinearGradient(-u * 0.35, 0, u * 0.35, 0);
+    g.addColorStop(0, "#f2a64a"); g.addColorStop(0.5, "#c97424"); g.addColorStop(1, "#8a4513");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.36, -u * 0.05);
+    ctx.bezierCurveTo(-u * 0.38, u * 0.3, -u * 0.12, u * 0.5, 0, u * 0.56);
+    ctx.bezierCurveTo(u * 0.12, u * 0.5, u * 0.38, u * 0.3, u * 0.36, -u * 0.05);
+    ctx.closePath(); ctx.fill();
+    ctx.shadowColor = "rgba(0,0,0,0)"; ctx.stroke();
+    // şapka
+    const cg = ctx.createLinearGradient(0, -u * 0.35, 0, 0);
+    cg.addColorStop(0, "#9a6a3a"); cg.addColorStop(1, "#5e3a1a");
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.ellipse(0, -u * 0.08, u * 0.44, u * 0.22, 0, Math.PI, 0); ctx.lineTo(u * 0.44, -u * 0.02); ctx.quadraticCurveTo(0, u * 0.06, -u * 0.44, -u * 0.02); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,220,160,0.35)"; ctx.lineWidth = 1;
+    for (const k of [-0.2, 0, 0.2]) { ctx.beginPath(); ctx.moveTo(u * k - u * 0.08, -u * 0.2); ctx.lineTo(u * k + u * 0.08, -u * 0.06); ctx.stroke(); }
+    // sap
+    ctx.strokeStyle = "#3a1f0c"; ctx.lineWidth = Math.max(2, u * 0.08); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, -u * 0.28); ctx.quadraticCurveTo(u * 0.04, -u * 0.42, u * 0.12, -u * 0.46); ctx.stroke();
+    // parlama
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath(); ctx.ellipse(-u * 0.16, u * 0.14, u * 0.06, u * 0.14, 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // İşaret eden el: (x, y) parmağın ucu, u boyut
+  function drawPointer(x, y, u) {
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(-0.25);
+    ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = "#fff4e2"; ctx.strokeStyle = UI.ink; ctx.lineWidth = Math.max(2, u * 0.07); ctx.lineJoin = "round";
+    const fw = u * 0.28;
+    ctx.beginPath();
+    ctx.roundRect(-fw / 2, 0, fw, u * 0.78, fw / 2);
+    ctx.roundRect(-fw / 2 - u * 0.06, u * 0.52, u * 0.78, u * 0.62, u * 0.2);
+    ctx.fill();
+    ctx.shadowColor = "rgba(0,0,0,0)";
+    ctx.stroke(); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-fw / 2, 0, fw, u * 0.78, fw / 2); ctx.stroke();
+    ctx.strokeStyle = rgba(UI.ink, 0.45); ctx.lineWidth = Math.max(1.2, u * 0.04);
+    for (const k of [1, 2]) { const xx = -fw / 2 + fw + k * u * 0.15; ctx.beginPath(); ctx.moveTo(xx, u * 0.58); ctx.lineTo(xx, u * 0.78); ctx.stroke(); }
+    ctx.restore();
   }
   function wrapLines(str, maxW) {
     const words = str.split(" "), lines = [];
@@ -1323,14 +1421,17 @@
       showToast(T("extraMoves"));
     });
     const gy = -ph / 2 + 252;
-    const left = Math.max(0, livesTick() - 1);
-    uiButton(0, gy, bw, 46, T("giveUp", left), "red", () => {
+    // Vazgeç: kısa yazı + "-1 ♥" (13 Ara: "kalan can" yazısı uzundu)
+    uiButton(0, gy, bw, 46, "", "red", () => {
       Sound.click();
       loseLife();
       overlay = null;
       if (livesTick() > 0) startLevel(levelIdx);
       else { goHome(); showToast(T("noLives", minsToNextLife())); }
     }, 16);
+    text(T("giveUp"), -22, gy + 1, 18, "#ffffff");
+    text("-1", 34, gy + 1, 17, "#ffffff");
+    drawHeart(58, gy + 2, 12);
     ctx.restore();
   }
   // Altın penceresi (Cropi'deki satın alma penceresi gibi): başlık, ✕, altın paketleri satır satır
