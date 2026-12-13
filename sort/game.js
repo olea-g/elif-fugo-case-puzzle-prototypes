@@ -40,7 +40,7 @@
       tut3: "Fill each bottle with a single color!",
       rule: "You can pour only onto the same color, or into an empty bottle.",
       b_undo: "Undo", b_shuffle: "Shuffle", b_bottle: "Empty Bottle", bd_undo: "Takes back your last move.", bd_shuffle: "Mixes the potions in a bottle you pick.", bd_bottle: "Adds an empty bottle to the shelf.",
-      essence: "Essence", noEssence: "Not enough essence! Collect it in flower levels.", shufflePick: "Tap a bottle to shuffle it.", noUndo: "No move to undo.", maxBottles: "No more bottles in this level.", cantShuffle: "This bottle can't be shuffled.", essenceGot: "+{n} essence",
+      essence: "Essence", tabCoin: "Coins", shopName: "Market", essenceInfo: "Boosters are bought with essence.", needCoins: "Not enough coins!", goMarket: "Get Essence", noEssence: "Not enough essence! Collect it in flower levels or get it in the Market.", youHave: "You have: {n}", shufflePick: "Tap a bottle to shuffle it.", noUndo: "No move to undo.", maxBottles: "No more bottles in this level.", cantShuffle: "This bottle can't be shuffled.", essenceGot: "+{n} essence",
       box1: "Oh no, my flowers are a mess! I need their essence for potions. Let's tidy up: tap a flower.",
       box2: "Now tap a box with an empty spot!",
       box3: "3 of the same flower in one box, and their essence comes to me!",
@@ -71,7 +71,7 @@
       tut3: "Her şişeyi tek bir renkle doldur!",
       rule: "Sadece aynı rengin üstüne ya da boş bir şişeye dökebilirsin.",
       b_undo: "Geri Al", b_shuffle: "Karıştır", b_bottle: "Boş Şişe", bd_undo: "Son hamleni geri alır.", bd_shuffle: "Seçtiğin şişedeki iksirleri karıştırır.", bd_bottle: "Rafa boş bir şişe ekler.",
-      essence: "Öz", noEssence: "Yeterli öz yok! Çiçek bölümlerinde öz toplanır.", shufflePick: "Karıştırmak için bir şişeye dokun.", noUndo: "Geri alınacak hamle yok.", maxBottles: "Bu bölümde başka şişe eklenemez.", cantShuffle: "Bu şişe karıştırılamaz.", essenceGot: "+{n} öz",
+      essence: "Öz", tabCoin: "Altın", shopName: "Market", essenceInfo: "Booster'lar özle alınır.", needCoins: "Yeterli altın yok!", goMarket: "Öz Al", noEssence: "Yeterli öz yok! Çiçek bölümlerinde topla ya da marketten al.", youHave: "Sende: {n}", shufflePick: "Karıştırmak için bir şişeye dokun.", noUndo: "Geri alınacak hamle yok.", maxBottles: "Bu bölümde başka şişe eklenemez.", cantShuffle: "Bu şişe karıştırılamaz.", essenceGot: "+{n} öz",
       box1: "Eyvah, çiçeklerim çok dağınık! İksirler için özleri lazım. Hadi düzenleyelim: bir çiçeğe dokun.",
       box2: "Şimdi boş yeri olan bir kutuya dokun!",
       box3: "Aynı çiçekten 3 tanesi bir kutuda olunca özü bana gelir!",
@@ -280,11 +280,25 @@
   const Music = (() => {
     const N = (m) => 440 * Math.pow(2, (m - 69) / 12); // MIDI nota → frekans
     let gain = null, timer = null, next = 0, step = 0, started = false;
-    const S = { bpm: 84, beats: 3, vol: 0.55, pluck: 0.07, pad: 0.018, bass: 0.07, bright: 4, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62], [57, 60, 64], [53, 57, 60], [52, 56, 59], [52, 56, 59]], arp: [0, 1, 2, 3, 2, 1], melody: [76, null, null, null, null, null, 72, null, null, null, null, null, 72, null, 71, null, null, null, 74, null, null, null, null, null, 76, null, null, null, 77, null, 76, null, null, null, null, null, 72, null, null, null, null, null, 71, null, 68, null, null, null] };
+    // 13 Ara: daha büyülü (film müziği havası): mi minör, çelesta, kromatik geçişler, Napoli akoru (Fa), yankı.
+    // Melodi özgün; bilinen bir temadan alınmadı.
+    const S = { bpm: 92, beats: 3, vol: 0.6, pluck: 0.075, arpVol: 0.45, pad: 0.02, bass: 0.06, bright: 4,
+      echo: { time: 0.33, fb: 0.38, mix: 0.4 },
+      chords: [[52, 55, 59], [52, 55, 59], [48, 52, 55], [47, 51, 54], [52, 55, 59], [45, 48, 52], [53, 57, 60], [47, 51, 54]],
+      arp: [0, null, 1, 2, null, 1],
+      melody: [76, null, null, 78, 79, null, 83, null, null, 82, null, 83, 84, null, 83, 79, null, 76, 75, null, null, 78, null, 71,
+        79, null, 78, 76, null, null, 81, null, 84, null, 83, 81, 84, null, 81, null, 77, null, 75, null, 78, null, null, null] };
     function ensure() {
       const ac = Sound.ac;
       if (!ac) return null;
-      if (!gain) { gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination); }
+      if (!gain) {
+        gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination);
+        if (S.echo) { // basit yankı: büyük bir salonda çalıyormuş gibi
+          const d = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter(), mix = ac.createGain();
+          d.delayTime.value = S.echo.time; fb.gain.value = S.echo.fb; lp.type = "lowpass"; lp.frequency.value = 2600; mix.gain.value = S.echo.mix;
+          gain.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(mix); mix.connect(ac.destination);
+        }
+      }
       return ac;
     }
     function voice(ac, t, freq, dur, kind, vol) {
@@ -326,7 +340,7 @@
         }
         if (S.bassBeat && k === S.bassBeat) voice(ac, next, N(ch[0] - 12 + 7), spb * 3, "bass", S.bass * 0.7);
         const pat = S.arp[k];
-        if (pat != null) voice(ac, next, N(ch[pat % ch.length] + 12 * (Math.floor(pat / ch.length) + 1)), spb * 3.2, "pluck", S.pluck * (k === 0 ? 1.2 : 1));
+        if (pat != null) voice(ac, next, N(ch[pat % ch.length] + 12 * (Math.floor(pat / ch.length) + 1)), spb * 3.2, "pluck", S.pluck * (S.arpVol || 1) * (k === 0 ? 1.2 : 1));
         const mel = S.melody && S.melody[(step) % S.melody.length];
         if (mel != null) voice(ac, next + 0.002, N(mel), spb * 4, "pluck", S.pluck * 0.9);
         if (S.shaker) shaker(ac, next, k % 2 ? S.shaker * 0.6 : S.shaker);
@@ -645,7 +659,7 @@
   function buyBooster(id, withEssence) {
     const b = BOOSTERS[id];
     if (withEssence) {
-      if ((progress.essence || 0) < b.ess) { Sound.nope(); overlay.shakeT = 0.3; showToast(T("noEssence")); return; }
+      if ((progress.essence || 0) < b.ess) { Sound.nope(); overlay.shakeT = 0.3; showToast(T("noEssence")); return; } // markete git düğmesi pencerede
       progress.essence -= b.ess;
     } else {
       if ((progress.coins || 0) < b.coin) { openShop(); return; }
@@ -713,12 +727,6 @@
       glossyShape(circlePath(bx, by, br), n > 0 ? "#FFE27A" : "#7fe07a", n > 0 ? "#EE9A1A" : "#2f9a3a", 2, 0.3);
       text(n > 0 ? String(n) : "+", bx, by + 1, Math.max(10, br * 1.25), n > 0 ? "#5a2a00" : "#ffffff");
     }
-    // öz sayacı
-    const e = S.essence;
-    ctx.fillStyle = "rgba(30,12,50,0.75)"; ctx.strokeStyle = rgba(UI.gold, 0.8); ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(e.x - e.r * 1.0, e.y - e.r * 0.62, e.r * 2.0, e.r * 1.24, e.r * 0.6); ctx.fill(); ctx.stroke();
-    drawEssenceIcon(e.x - e.r * 0.45, e.y, e.r * 0.42);
-    text(String(progress.essence || 0), e.x + e.r * 0.35, e.y + 1, Math.max(11, e.r * 0.62), "#ffffff");
   }
   function boosterHit(x, y) {
     if (!boostersOn() || finale || winPanel) return null;
@@ -744,16 +752,15 @@
     drawBoosterIcon(id, 0, -ph / 2 + 58, 34);
     text(T("b_" + id), 0, -ph / 2 + 116, 28, UI.goldLight);
     text(T("bd_" + id), 0, -ph / 2 + 150, 16, "#f3e3ff");
+    // 13 Ara: booster'lar sadece özle alınır; öz yetmezse markette öz sekmesi açılır
     const bw = pw - 70, by1 = -ph / 2 + 200, by2 = -ph / 2 + 258;
     const enough = (progress.essence || 0) >= B.ess;
     glossyShape(pillPath(0, by1, bw, 48), enough ? "#e87ac0" : "#8a6a9a", enough ? "#9a2f72" : "#4e3a5a", 4, 0.4);
-    drawEssenceIcon(-36, by1, 13);
-    text(B.ess + " " + T("essence") + "  (" + (progress.essence || 0) + ")", 30, by1 + 1, 18, "#ffffff");
+    drawEssenceIcon(-30, by1, 13);
+    text(String(B.ess), 2, by1 + 1, 20, "#ffffff");
     addHit(0, by1, bw, 48, () => buyBooster(id, true));
-    glossyShape(pillPath(0, by2, bw, 48), "#4fa3ff", "#1f5fc4", 4, 0.4);
-    drawCoin(-36, by2, 12);
-    text(String(B.coin), 14, by2 + 1, 19, "#ffffff");
-    addHit(0, by2, bw, 48, () => buyBooster(id, false));
+    text(T("youHave", progress.essence || 0), -44, by2 - 2, 15, "#e9d8ff");
+    uiButton(80, by2 - 2, 120, 38, T("goMarket"), "blue", () => openShop("essence"), 15);
     ctx.restore();
   }
 
@@ -2469,14 +2476,14 @@
     }
   }
   // Gösterge hapı (Cropi'deki gibi): koyu zemin + soldan taşan ikon + değer + artı rozeti
-  function statPill(x, y, icon, value, onPlus) {
-    const w = 76, h = 30;
+  function statPill(x, y, icon, value, onPlus, w = 76) {
+    const h = 30;
     ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.roundRect(x + 2, y - h / 2 + 3, w, h, h / 2); ctx.fill();
     ctx.fillStyle = "#b8790f"; ctx.beginPath(); ctx.roundRect(x - 2, y - h / 2 - 2, w + 4, h + 4, h / 2 + 2); ctx.fill();
     const g = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2); g.addColorStop(0, "#2a1650"); g.addColorStop(1, "#160b30");
     ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y - h / 2, w, h, h / 2); ctx.fill();
-    text(String(value), x + w / 2 + 8, y + 1, 16, "#ffffff");
-    if (icon === "coin") drawCoin(x + 2, y, 17); else drawHeart(x + 2, y + 1, 16);
+    text(String(value), x + w / 2 + 8, y + 1, Math.round(16 * Math.min(1, w / 66)), "#ffffff");
+    if (icon === "coin") drawCoin(x + 2, y, 17); else if (icon === "essence") drawEssenceIcon(x + 2, y, 15); else drawHeart(x + 2, y + 1, 16);
     if (onPlus) {
       const px = x + w - 2, py = y + 13;
       glossyShape(circlePath(px, py, 10), "#9b5fd6", "#4b2272", 2, 0.4);
@@ -2568,9 +2575,12 @@
     const y = G.top + 34;
     drawAvatar(G.gx + 36, y, 28);
     addHit(G.gx + 36, y, 64, 64, () => { Sound.click(); openOverlay("profile"); });
-    statPill(G.gx + 82, y, "coin", progress.coins || 0, openShop);
+    // 13 Ara: öz sayacı oyun ekranından ana ekrana taşındı (altın, can, öz)
+    const step = Math.min(100, (G.gw - 134) / 3), pw = step - 24, x0 = G.gx + 84;
+    statPill(x0, y, "coin", progress.coins || 0, openShop, pw);
     const lv = livesTick();
-    statPill(G.gx + 182, y, "heart", livesInfinite() ? "∞" : lv, () => { Sound.click(); showToast(lv >= LIVES_MAX ? T("lives") : T("nextLife", minsToNextLife())); });
+    statPill(x0 + step, y, "heart", livesInfinite() ? "∞" : lv, () => { Sound.click(); showToast(lv >= LIVES_MAX ? T("lives") : T("nextLife", minsToNextLife())); }, pw);
+    statPill(x0 + step * 2, y, "essence", progress.essence || 0, () => openShop("essence"), pw);
     roundButton({ x: G.gx + G.gw - 32, y, r: 23 }, "gear");
     addHit(G.gx + G.gw - 32, y, 56, 56, () => { Sound.click(); openOverlay("settings"); });
     drawBottomNav();
@@ -2606,7 +2616,9 @@
   let overlay = null; // { kind, t }
   function openOverlay(kind) { overlay = { kind, t: 0 }; }
   function closeOverlay() { Sound.click(); overlay = overlay && overlay.back ? Object.assign(overlay.back, { t: 1 }) : null; }
-  function openShop() { Sound.click(); overlay = { kind: "shop", t: 0, back: overlay }; }
+  function openShop(tab) { Sound.click(); overlay = { kind: "shop", t: 0, back: overlay, tab: tab === "essence" ? "essence" : "coin" }; }
+  // Öz paketleri: markette altınla alınır (13 Ara)
+  const ESSENCE_PACKS = [{ ess: 5, coin: 500 }, { ess: 12, coin: 1000 }, { ess: 30, coin: 2200 }];
 
   // Cropi'deki sayfa iskeleti: koyu zemin, altın şeritli başlık çubuğu, başlık, kırmızı ✕.
   // İçerik 480 birim genişlikte tasarlandı, ekrana ölçeklenir.
@@ -2899,16 +2911,50 @@
   function drawShopPopup() {
     ctx.fillStyle = "rgba(8,4,24,0.65)"; ctx.fillRect(0, 0, W, H);
     addHit(W / 2, H / 2, W * 2, H * 2, () => {});
-    const k = designScale(), pw = 380, rowH = 82, ph = 96 + COIN_PACKS.length * (rowH + 12) + 40;
+    const ess = overlay.tab === "essence";
+    const k = designScale(), pw = 380, rowH = 82, ph = ess ? 150 + 20 + ESSENCE_PACKS.length * (rowH + 12) + 30 : 150 + COIN_PACKS.length * (rowH + 12) + 30;
     const p = ease.back(Math.min(1, overlay.t / 0.3));
     ctx.save(); ctx.translate(G.gx + G.gw / 2, H * 0.48); ctx.scale(k * p, k * p);
     const panel = (inset) => { ctx.beginPath(); ctx.roundRect(-pw / 2 + inset, -ph / 2 + inset, pw - inset * 2, ph - inset * 2, 28 - inset); };
     panel.box = { x: -pw / 2, y: -ph / 2, w: pw, h: ph };
     glossyShape(panel, "#4a2474", "#1e0f3a", 7, 0.12);
-    text(T("shopTitle"), 0, -ph / 2 + 44, 30, UI.goldLight);
+    text(T("shopName"), 0, -ph / 2 + 40, 30, UI.goldLight);
     closeButton(pw / 2 - 10, -ph / 2 + 10, 18);
+    // sekmeler: Altın | Öz
+    const ty = -ph / 2 + 92, tw = (pw - 60) / 2;
+    [["coin", -tw / 2 - 4], ["essence", tw / 2 + 4]].forEach(([id, tx]) => {
+      const on = (id === "essence") === ess;
+      glossyShape(pillPath(tx, ty, tw, 42), on ? "#9b5fd6" : "#3a2060", on ? "#4b2272" : "#24123f", 3, on ? 0.4 : 0.15);
+      if (id === "coin") drawCoin(tx - 34, ty, 11); else drawEssenceIcon(tx - 34, ty, 11);
+      text(T(id === "coin" ? "tabCoin" : "essence"), tx + 10, ty + 1, 18, on ? "#ffffff" : "#bda9d8");
+      addHit(tx, ty, tw, 42, () => { if (overlay.tab !== id) { Sound.click(); overlay.tab = id; } });
+    });
+    if (ess) {
+      text(T("essenceInfo"), 0, ty + 44, 14, "#e9d8ff");
+      ESSENCE_PACKS.forEach((pk, i) => {
+        const ry = ty + 66 + i * (rowH + 12) + rowH / 2;
+        ctx.fillStyle = "rgba(232,122,192,0.85)"; ctx.beginPath(); ctx.roundRect(-pw / 2 + 18, ry - rowH / 2, pw - 36, rowH, 14); ctx.fill();
+        const rg = ctx.createLinearGradient(0, ry - rowH / 2, 0, ry + rowH / 2); rg.addColorStop(0, "#2e1856"); rg.addColorStop(1, "#1a0d36");
+        ctx.fillStyle = rg; ctx.beginPath(); ctx.roundRect(-pw / 2 + 21, ry - rowH / 2 + 3, pw - 42, rowH - 6, 12); ctx.fill();
+        for (let q = 0; q <= i; q++) drawEssenceIcon(-pw / 2 + 56 + q * 13, ry + 2 - q * 4, 16);
+        text(pk.ess + " " + T("essence"), -pw / 2 + 160, ry + 1, 22, "#ffffff");
+        const can = (progress.coins || 0) >= pk.coin;
+        glossyShape(pillPath(pw / 2 - 92, ry, 140, 52), "#4fa3ff", "#1f5fc4", 4, 0.4);
+        drawCoin(pw / 2 - 132, ry, 12);
+        text(String(pk.coin), pw / 2 - 82, ry + 1, 19, "#ffffff");
+        addHit(pw / 2 - 92, ry, 140, 52, () => {
+          if (!can) { Sound.nope(); overlay.tab = "coin"; showToast(T("needCoins")); return; }
+          Sound.click(); buzz(20);
+          progress.coins -= pk.coin; progress.essence = (progress.essence || 0) + pk.ess; save();
+          showToast(T("essenceGot", pk.ess));
+          closeOverlay();
+        });
+      });
+      ctx.restore();
+      return;
+    }
     COIN_PACKS.forEach((pk, i) => {
-      const ry = -ph / 2 + 96 + i * (rowH + 12) + rowH / 2;
+      const ry = ty + 46 + i * (rowH + 12) + rowH / 2;
       ctx.fillStyle = "rgba(242,183,53,0.85)"; ctx.beginPath(); ctx.roundRect(-pw / 2 + 18, ry - rowH / 2, pw - 36, rowH, 14); ctx.fill();
       const rg = ctx.createLinearGradient(0, ry - rowH / 2, 0, ry + rowH / 2); rg.addColorStop(0, "#2e1856"); rg.addColorStop(1, "#1a0d36");
       ctx.fillStyle = rg; ctx.beginPath(); ctx.roundRect(-pw / 2 + 21, ry - rowH / 2 + 3, pw - 42, rowH - 6, 12); ctx.fill();
@@ -2958,7 +3004,7 @@
     else if (overlay.kind === "quit") drawQuitDialog();
     else if (overlay.kind === "stuck") drawStuckPopup();
     else if (overlay.kind === "booster") drawBoosterPopup();
-    else if (overlay.kind === "shop" && overlay.back && overlay.back.kind === "booster") { drawBoosterPopup(); hits = []; drawShopPopup(); }
+    else if (overlay.kind === "shop" && overlay.back && overlay.back.kind === "booster") { const o = overlay; overlay = Object.assign(o.back, { t: 1 }); drawBoosterPopup(); overlay = o; hits = []; drawShopPopup(); }
     else if (overlay.kind === "levels") drawLevelList();
     else if (overlay.kind === "welcome") drawWelcomePopup();
     else if (overlay.kind === "shop") { if (overlay.back && overlay.back.kind === "stuck") { drawStuckPopup(); hits = []; } drawShopPopup(); }
