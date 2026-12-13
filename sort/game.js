@@ -282,10 +282,12 @@
     let gain = null, timer = null, next = 0, step = 0, started = false;
     // 13 Ara: daha büyülü (film müziği havası): mi minör, çelesta, kromatik geçişler, Napoli akoru (Fa), yankı.
     // Melodi özgün; bilinen bir temadan alınmadı.
-    const S = { bpm: 92, beats: 3, vol: 0.6, pluck: 0.075, arpVol: 0.45, pad: 0.02, bass: 0.06, bright: 4,
+    // 13 Ara (2): "tın tın" azaltıldı (arpej seyrek ve kısık, parlak üst ses yarıya indi); alttaki akor ve bas
+    // daha güçlü ve bar başında hemen giriyor.
+    const S = { bpm: 92, beats: 3, vol: 0.6, pluck: 0.06, arpVol: 0.22, pad: 0.04, padAttack: 0.08, bass: 0.085, bright: 2,
       echo: { time: 0.33, fb: 0.38, mix: 0.4 },
       chords: [[52, 55, 59], [52, 55, 59], [48, 52, 55], [47, 51, 54], [52, 55, 59], [45, 48, 52], [53, 57, 60], [47, 51, 54]],
-      arp: [0, null, 1, 2, null, 1],
+      arp: [0, null, null, 2, null, null],
       melody: [76, null, null, 78, 79, null, 83, null, null, 82, null, 83, 84, null, 83, 79, null, 76, 75, null, null, 78, null, 71,
         79, null, 78, 76, null, null, 81, null, 84, null, 83, 81, 84, null, 81, null, 77, null, 75, null, 78, null, null, null] };
     function ensure() {
@@ -313,7 +315,7 @@
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       } else if (kind === "pad") { // yumuşak arka akor
         o.type = "triangle"; o.frequency.setValueAtTime(freq, t); o.detune.value = (Math.random() - 0.5) * 12;
-        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.3); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * (S.padAttack || 0.3)); g.gain.linearRampToValueAtTime(0.0001, t + dur);
       } else { // bas
         o.type = "sine"; o.frequency.setValueAtTime(freq, t);
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -2617,8 +2619,8 @@
   function openOverlay(kind) { overlay = { kind, t: 0 }; }
   function closeOverlay() { Sound.click(); overlay = overlay && overlay.back ? Object.assign(overlay.back, { t: 1 }) : null; }
   function openShop(tab) { Sound.click(); overlay = { kind: "shop", t: 0, back: overlay, tab: tab === "essence" ? "essence" : "coin" }; }
-  // Öz paketleri: markette altınla alınır (13 Ara)
-  const ESSENCE_PACKS = [{ ess: 5, coin: 500 }, { ess: 12, coin: 1000 }, { ess: 30, coin: 2200 }];
+  // Öz paketleri: markette gerçek parayla alınır (13 Ara); altın ve öz tamamen ayrı. Prototipte ödeme yok.
+  const ESSENCE_PACKS = [{ ess: 5, tr: "₺49,99", en: "$0.99" }, { ess: 15, tr: "₺129,99", en: "$2.99" }, { ess: 40, tr: "₺299,99", en: "$6.99" }];
 
   // Cropi'deki sayfa iskeleti: koyu zemin, altın şeritli başlık çubuğu, başlık, kırmızı ✕.
   // İçerik 480 birim genişlikte tasarlandı, ekrana ölçeklenir.
@@ -2938,17 +2940,12 @@
         ctx.fillStyle = rg; ctx.beginPath(); ctx.roundRect(-pw / 2 + 21, ry - rowH / 2 + 3, pw - 42, rowH - 6, 12); ctx.fill();
         for (let q = 0; q <= i; q++) drawEssenceIcon(-pw / 2 + 56 + q * 13, ry + 2 - q * 4, 16);
         text(pk.ess + " " + T("essence"), -pw / 2 + 160, ry + 1, 22, "#ffffff");
-        const can = (progress.coins || 0) >= pk.coin;
-        glossyShape(pillPath(pw / 2 - 92, ry, 140, 52), "#4fa3ff", "#1f5fc4", 4, 0.4);
-        drawCoin(pw / 2 - 132, ry, 12);
-        text(String(pk.coin), pw / 2 - 82, ry + 1, 19, "#ffffff");
-        addHit(pw / 2 - 92, ry, 140, 52, () => {
-          if (!can) { Sound.nope(); overlay.tab = "coin"; showToast(T("needCoins")); return; }
+        uiButton(pw / 2 - 92, ry, 140, 52, lang === "tr" ? pk.tr : pk.en, "purple", () => {
           Sound.click(); buzz(20);
-          progress.coins -= pk.coin; progress.essence = (progress.essence || 0) + pk.ess; save();
-          showToast(T("essenceGot", pk.ess));
+          progress.essence = (progress.essence || 0) + pk.ess; save();
+          showToast(T("essenceGot", pk.ess) + "  (" + T("testBuy") + ")");
           closeOverlay();
-        });
+        }, 17);
       });
       ctx.restore();
       return;
