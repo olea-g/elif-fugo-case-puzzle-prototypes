@@ -117,6 +117,30 @@
     return s.b.map((x, i) => s.caps[i] + (s.corked[i] ? "#" : "") + (s.lock[i] ? "~" + s.lock[i] : "") + (s.funnel[i] ? "v" : "") + (s.mix[i] ? "m" : "") + ":" + x.join("")).sort().join("|");
   }
 
+  // 14 Ara: Tıkanma kontrolü. Dökülebilen bir şişe olması yetmez: iki şişe arasında aynı rengi gidip getirmek
+  // hiçbir şey değiştirmez. Buradan ulaşılabilen durumlarda bir ilerleme var mı (şişe kapanır, sis açılır, sarmaşık
+  // çözülür, karışım olur ya da bölüm biter)? Yoksa oyuncu tıkanmıştır. Çok büyük aramada "var" sayılır.
+  function canProgress(s0, maxNodes) {
+    maxNodes = maxNodes || 3000;
+    if (isWon(s0)) return true;
+    const seen = new Set([key(s0)]);
+    const queue = [s0];
+    while (queue.length) {
+      const s = queue.shift();
+      for (const [i, j] of usefulMoves(s)) {
+        const ns = cloneState(s);
+        const r = pour(ns, i, j);
+        if (r.corkedNow || r.revealed || r.mixed || (r.unlocked && r.unlocked.length) || isWon(ns)) return true;
+        const k = key(ns);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        if (seen.size > maxNodes) return true;
+        queue.push(ns);
+      }
+    }
+    return false;
+  }
+
   // En kısa çözüm (BFS). Çözüm yoksa null.
   function solve(level, maxNodes) {
     maxNodes = maxNodes || 400000;
@@ -215,7 +239,7 @@
     return null;
   }
 
-  const api = { makeState, cloneState, addEmpty, canPour, pour, isWon, topRun, usefulMoves, solve, solvable, forgiveness, validate, isComplete };
+  const api = { makeState, cloneState, addEmpty, canPour, pour, isWon, topRun, usefulMoves, solve, solvable, forgiveness, validate, isComplete, canProgress };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SortEngine = api;
 })(typeof window !== "undefined" ? window : globalThis);

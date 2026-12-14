@@ -917,8 +917,10 @@
 
   function hasMove() {
     if (isFlower()) return BE.anyMove(bst);
-    for (let i = 0; i < state.b.length; i++) for (let j = 0; j < state.b.length; j++) if (E.canPour(state, i, j)) return true;
-    return false;
+    let any = false;
+    for (let i = 0; i < state.b.length && !any; i++) for (let j = 0; j < state.b.length; j++) if (E.canPour(state, i, j)) { any = true; break; }
+    // 14 Ara: dökülebilen şişe olsa da işe yarar bir hamle yoksa (aynı rengi iki şişe arasında gidip getirmek) tıkanmış say
+    return any && E.canProgress(state);
   }
   function checkWin() {
     if (isFlower()) { checkWinBox(); return; }
