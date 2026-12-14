@@ -295,7 +295,7 @@
   // ---------- Ekran ----------
   const cv = document.getElementById("c");
   const ctx = cv.getContext("2d");
-  let W = 0, H = 0, DPR = 1, VIEWDBG = [];
+  let W = 0, H = 0, DPR = 1;
   let SAFE = { t: 0, b: 0 };
   let G = {};
 
@@ -318,9 +318,7 @@
     SAFE = { t: parseFloat(s.paddingTop) || 0, b: parseFloat(s.paddingBottom) || 0 };
   }
 
-  let resizeCount = 0;
   function resize() {
-    resizeCount++;
     DPR = Math.min(window.devicePixelRatio || 1, 3);
     const vv = window.visualViewport, de = document.documentElement;
     W = window.innerWidth;
@@ -328,13 +326,6 @@
     // Not: iPhone ana ekran uygulamasında saydam durum çubuğu ayarı sayfayı üst çubuk kadar kısaltıp altta boş şerit
     // bırakıyordu ve bu boşluğa çizim yapılamıyor; bu yüzden durum çubuğu düz siyah (index.html). Yükseklik = görünen alan.
     // "screen" adı oyunda ekran durumunu tutuyor; cihaz ekranı için window.screen kullanılmalı.
-    const asApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-    const dev = window.screen;
-    // GEÇİCİ: telefondaki ölçüleri görmek için (Profil sayfasının altında). Sorun çözülünce silinecek.
-    VIEWDBG = [
-      `in ${window.innerWidth}x${window.innerHeight}  doc ${de.clientWidth}x${de.clientHeight}  vv ${vv ? Math.round(vv.width) + "x" + Math.round(vv.height) + " s" + vv.scale : "-"}`,
-      `scr ${dev.width}x${dev.height}  dpr ${window.devicePixelRatio}  app ${asApp ? 1 : 0}/${navigator.standalone}  H ${H}`,
-    ];
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     cv.style.width = W + "px"; cv.style.height = H + "px";
     readSafe();
@@ -1303,11 +1294,19 @@
     const cx = G.gx + G.gw / 2;
     const pop = ease.back(clamp(homeT / 0.6, 0, 1));
     // Ana ekranda karakter yok (Royal Match'teki gibi, 11 Ara). Sincap oyunda üstten izliyor ve giriş ekranında koşuyor.
+    // Gizli bölüm listesi (değerlendirenler için, 14 Ara): arka plandaki tapınağa dokununca açılır.
+    // Tapınağın yeri görsele göre hesaplanır (görsel ekranı kaplayacak şekilde ölçeklendiği için her telefonda aynı yer).
+    const hbg = ART.background_home;
+    if (hbg) {
+      const sc = Math.max(W / hbg.width, H / hbg.height), ox = (W - hbg.width * sc) / 2, oy = (H - hbg.height * sc) / 2;
+      const tx0 = ox + hbg.width * 0.3 * sc, tx1 = ox + hbg.width * 0.7 * sc, ty0 = oy + hbg.height * 0.08 * sc, ty1 = oy + hbg.height * 0.36 * sc;
+      addHit((tx0 + tx1) / 2, (ty0 + ty1) / 2, tx1 - tx0, ty1 - ty0, () => { buzz(30); Sound.click(); overlay = { kind: "levels", t: 0, scroll: 0 }; });
+    }
     const b = playBtn();
     // üst bar: avatar, altın, can, ayarlar
     const y = G.top + 34;
     drawAvatar(G.gx + 36, y, 28);
-    // profil resmi: kısa dokunuş profili açar, basılı tutmak gizli bölüm listesini (değerlendirenler için)
+    // profil resmi: basılı tutmak da gizli bölüm listesini açar (değerlendirenler için)
     G.homeWiz = { x: G.gx + 36, y, w: 64, h: 64 };
     addHit(G.gx + 36, y, 64, 64, () => {});
     statPill(G.gx + 82, y, "coin", progress.coins || 0, openShop);
@@ -1467,9 +1466,6 @@
     stat(-105, T("levelsDone"), done);
     stat(105, T("coins"), progress.coins || 0, true);
     ctx.restore();
-    // GEÇİCİ ölçü satırları (telefon sorunu için)
-    const dbg = VIEWDBG.concat([`cv ${cv.width}x${cv.height}  css ${cv.clientWidth}x${cv.clientHeight}  n${resizeCount}  t${ctx.getTransform().a}`]);
-    dbg.forEach((line, i) => text(line, W / 2, H - SAFE.b - 80 + i * 20, 12, "#ffffff"));
   }
   // Oyun içi küçük pencere (oyunu durdurur): anahtarlar + Ana Ekran
   function drawSettingsPopup() {

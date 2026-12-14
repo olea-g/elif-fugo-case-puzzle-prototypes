@@ -371,7 +371,7 @@
   // ---------- Ekran ----------
   const cv = document.getElementById("c");
   const ctx = cv.getContext("2d");
-  let W = 0, H = 0, DPR = 1, VIEWDBG = [];
+  let W = 0, H = 0, DPR = 1;
   let SAFE = { t: 0, b: 0 };
   let G = {};
 
@@ -390,9 +390,7 @@
     SAFE = { t: parseFloat(s.paddingTop) || 0, b: parseFloat(s.paddingBottom) || 0 };
   }
 
-  let resizeCount = 0;
   function resize() {
-    resizeCount++;
     DPR = Math.min(window.devicePixelRatio || 1, 3);
     const vv = window.visualViewport, de = document.documentElement;
     W = window.innerWidth;
@@ -400,13 +398,6 @@
     // Not: iPhone ana ekran uygulamasında saydam durum çubuğu ayarı sayfayı üst çubuk kadar kısaltıp altta boş şerit
     // bırakıyordu ve bu boşluğa çizim yapılamıyor; bu yüzden durum çubuğu düz siyah (index.html). Yükseklik = görünen alan.
     // "screen" adı oyunda ekran durumunu tutuyor; cihaz ekranı için window.screen kullanılmalı.
-    const asApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-    const dev = window.screen;
-    // GEÇİCİ: telefondaki ölçüleri görmek için (Profil sayfasının altında). Sorun çözülünce silinecek.
-    VIEWDBG = [
-      `in ${window.innerWidth}x${window.innerHeight}  doc ${de.clientWidth}x${de.clientHeight}  vv ${vv ? Math.round(vv.width) + "x" + Math.round(vv.height) + " s" + vv.scale : "-"}`,
-      `scr ${dev.width}x${dev.height}  dpr ${window.devicePixelRatio}  app ${asApp ? 1 : 0}/${navigator.standalone}  H ${H}`,
-    ];
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     cv.style.width = W + "px"; cv.style.height = H + "px";
     readSafe();
@@ -2861,9 +2852,6 @@
     stat(-105, T("levelsDone"), done);
     stat(105, T("coins"), progress.coins || 0, true);
     ctx.restore();
-    // GEÇİCİ ölçü satırları (telefon sorunu için)
-    const dbg = VIEWDBG.concat([`cv ${cv.width}x${cv.height}  css ${cv.clientWidth}x${cv.clientHeight}  n${resizeCount}  t${ctx.getTransform().a}`]);
-    dbg.forEach((line, i) => text(line, W / 2, H - SAFE.b - 80 + i * 20, 12, "#ffffff"));
   }
   // Oyun içi küçük pencere (oyunu durdurur): anahtarlar + Ana Ekran
   function drawSettingsPopup() {
