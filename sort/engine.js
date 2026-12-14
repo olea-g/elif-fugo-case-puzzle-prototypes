@@ -3,7 +3,8 @@
 //
 // Objeler (12 Ara) — bölüm tanımında şişe sıra numaralarıyla:
 //   fog:  [i, ...]        sisli iksir: üstteki renk dışındaki birimler gizli; üstteki renk dökülünce altındaki renk açılır
-//   big:  [i, ...]        büyük şişe: 2 kat yer (8 birim). O renkten bölümde 8 birim olur
+//   big:  [i, ...]        büyük şişe: 2 kat yer (8 birim). O renkten bölümde 8 birim olur.
+//                         14 Ara: 8 birimlik renk sadece büyük şişede tamamlanır (normal şişede 4'ü birikse de kapanmaz).
 //   vine: { i: "R", ... } sarmaşıklı şişe: kilitli; R renginin şişesi tamamlanınca sarmaşık çözülür
 //   funnel: [i, ...]      huni şişe: içine dökülür, içinden dökülmez
 //   mix: { at: i, a: "B", b: "Y", c: "G" }  (13 Ara) sihirli karışım şişesi: içine sadece a ve b dökülür;
@@ -17,9 +18,16 @@
     const has = (list, i) => !!list && list.indexOf(i) >= 0;
     const b = level.bottles.map((s) => s.split(""));
     const caps = b.map((x, i) => (has(level.big, i) ? cap * 2 : cap));
+    // büyük şişenin rengi: bölümde 8 birim olan renk(ler)
+    let big8 = "";
+    if (level.big && level.big.length) {
+      const cnt = {};
+      for (const x of b) for (const c of x) cnt[c] = (cnt[c] || 0) + 1;
+      big8 = Object.keys(cnt).filter((c) => cnt[c] === cap * 2).join("");
+    }
     const s = {
-      cap, b, caps,
-      corked: b.map((x, i) => isComplete(x, caps[i])),
+      cap, b, caps, big8,
+      corked: b.map((x, i) => canCork(x, caps[i], cap, big8)),
       lock: b.map((x, i) => (level.vine && level.vine[i]) || null),
       funnel: b.map((x, i) => has(level.funnel, i)),
       hid: b.map((x, i) => (has(level.fog, i) ? Math.max(0, x.length - topRun(x)) : 0)),
@@ -30,7 +38,7 @@
   }
 
   function cloneState(s) {
-    return { cap: s.cap, b: s.b.map((x) => x.slice()), caps: s.caps.slice(), corked: s.corked.slice(), lock: s.lock.slice(), funnel: s.funnel.slice(), hid: s.hid.slice(), mix: s.mix.slice() };
+    return { cap: s.cap, big8: s.big8, b: s.b.map((x) => x.slice()), caps: s.caps.slice(), corked: s.corked.slice(), lock: s.lock.slice(), funnel: s.funnel.slice(), hid: s.hid.slice(), mix: s.mix.slice() };
   }
 
   // Devam etmek için gelen boş şişe
@@ -42,6 +50,12 @@
     if (arr.length !== cap) return false;
     for (let i = 1; i < arr.length; i++) if (arr[i] !== arr[0]) return false;
     return true;
+  }
+
+  // Kapanır mı: tek renkle dolu ve (8 birimlik renkse) büyük şişede
+  function canCork(arr, capJ, cap, big8) {
+    if (!isComplete(arr, capJ)) return false;
+    return !(big8 && capJ === cap && big8.indexOf(arr[0]) >= 0);
   }
 
   function topRun(arr) {
@@ -78,7 +92,7 @@
       const na = t.filter((x) => x === m.a).length, nb = t.filter((x) => x === m.b).length;
       if (na * 2 === s.caps[j] && nb * 2 === s.caps[j]) { for (let k = 0; k < t.length; k++) t[k] = m.c; mixed = m.c; }
     }
-    if (isComplete(t, s.caps[j]) && (!m || mixed)) {
+    if (canCork(t, s.caps[j], s.cap, s.big8) && (!m || mixed)) {
       const cc = t[0];
       s.corked[j] = true; corkedNow = true; s.hid[j] = 0;
       for (let k = 0; k < s.lock.length; k++) if (s.lock[k] === cc) { s.lock[k] = null; unlocked.push(k); }

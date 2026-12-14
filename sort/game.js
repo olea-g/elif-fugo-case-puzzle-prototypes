@@ -47,7 +47,7 @@
       intro_boxBack: "Some boxes hide flowers in the back. They pop up when the box front empties.",
       stuckBodyF: "There are no empty spots left in the boxes.", extraShelf: "An empty box appeared!",
       intro_fog: "Misty potions hide their colors! Pour off the top color to see the one below.",
-      intro_big: "The big bottle holds 8! Fill it with a single color.",
+      intro_big: "The big bottle holds 8! The color shown on it can only be completed here.", bigOnly: "This color is completed only in the big bottle!", bt_undo1: "Make a move first, then I'll show you a new spell!", bt_undo2: "Want that move back? Tap Undo! Here are 3 as a gift.", bt_undo_done: "Great! Undo takes back your last move. Get more with flower essence!", bt_shuffle1: "New spell: Shuffle! Here are 3 as a gift. Tap it and try!", bt_shuffle2: "Now tap the bottle you want to shuffle.", bt_shuffle_done: "Great! Shuffle changes the order of the potions in a bottle.", bt_bottle1: "New spell: Empty Bottle! Here are 3 as a gift. Tap it and try!", bt_bottle_done: "Great! An empty bottle appeared. It helps a lot in hard moments.", btWait: "Try the spell first!", boosterLocked: "Unlocks at level {n}!",
       intro_vine: "The vine locks this bottle. Finish a bottle of the vine's color to free it.",
       intro_funnel: "You can pour into the funnel bottle, but not out of it. Fill it carefully!",
       intro_mix: "This magic flask mixes potions! Fill it half blue, half yellow and it turns green. Watch:", mix2: "Good! Now add the other color. Half and half, then it mixes!", mix3: "You made a green potion yourself!", mixAgain: "The recipe is on the magic flask. Fill it half and half!",
@@ -80,7 +80,7 @@
       intro_boxBack: "Bazı kutuların arkasında saklı çiçekler var. Kutunun önü boşalınca ortaya çıkarlar.",
       stuckBodyF: "Kutularda hiç boş yer kalmadı.", extraShelf: "Boş bir kutu geldi!",
       intro_fog: "Sisli iksirlerin rengi gizli! Üstteki rengi dökünce alttaki görünür.",
-      intro_big: "Büyük şişeye 8 birim sığar! Onu tek renkle doldur.",
+      intro_big: "Büyük şişeye 8 birim sığar! Üstündeki renk sadece burada tamamlanır.", bigOnly: "Bu renk sadece büyük şişede tamamlanır!", bt_undo1: "Önce bir hamle yap, sonra sana yeni bir büyü göstereceğim!", bt_undo2: "Hamleni geri almak ister misin? Geri Al'a dokun! Sana 3 tane hediye.", bt_undo_done: "Harika! Geri Al son hamleni geri alır. Bitince çiçek özüyle yenisini alırsın!", bt_shuffle1: "Yeni büyü: Karıştır! Sana 3 tane hediye. Hadi dokun ve dene!", bt_shuffle2: "Şimdi karıştırmak istediğin şişeye dokun.", bt_shuffle_done: "Harika! Karıştır, şişedeki iksirlerin sırasını değiştirir.", bt_bottle1: "Yeni büyü: Boş Şişe! Sana 3 tane hediye. Hadi dokun ve dene!", bt_bottle_done: "Harika! Rafa boş bir şişe geldi. Zor anlarda çok işe yarar.", btWait: "Önce büyüyü dene!", boosterLocked: "{n}. bölümde açılır!",
       intro_vine: "Sarmaşık bu şişeyi kilitliyor. Sarmaşığın rengindeki şişeyi bitirince çözülür.",
       intro_funnel: "Huni şişeye dökebilirsin ama ondan dökemezsin. Dikkatli doldur!",
       intro_mix: "Bu sihirli şişe iksirleri karıştırır! Yarısı mavi, yarısı sarı olunca yeşil olur. Bak:", mix2: "Güzel! Şimdi öteki rengi ekle. Yarı yarıya olunca karışır!", mix3: "Yeşil iksiri kendin yaptın!", mixAgain: "Tarif sihirli şişenin üstünde. Yarı yarıya doldur!",
@@ -155,7 +155,9 @@
   const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch (e) {} };
   // Booster'lar (13 Ara): geri al, karıştır, boş şişe. Başlangıçta birkaç tane hediye; bitince öz ya da altınla alınır.
   // Öz, çiçek bölümlerinde her dolan kutudan 1 tane gelir: çiçek bölümleri iksir bölümlerine kaynak sağlar.
-  if (!progress.boosters) progress.boosters = { undo: 2, shuffle: 1, bottle: 1 };
+  if (!progress.boosters) progress.boosters = { undo: 0, shuffle: 0, bottle: 0 }; // 14 Ara: hediyeler tanıtımda veriliyor (3'er tane)
+  if (!progress.btut) progress.btut = {}; // tanıtımı biten booster'lar
+  if (!progress.bgift) progress.bgift = {}; // tanıtım hediyesi verilenler
   if (progress.essence == null) progress.essence = 0;
   // Hoş geldin paketi (Cropi'deki gibi): markettekilerden 5 kat değerli, bir kez alınır, 72 saat ana ekranda.
   // Cropi'de 8. bölümden sonra çıkıyordu; prototip kısa olduğu için 6. bölümden sonra.
@@ -581,13 +583,14 @@
     level = LEVELS[levelIdx];
     history = []; selected = -1; anims = []; particles = []; streams = [];
     finale = null; winPanel = null; pufCount = 0; stuckCount = 0; overlay = null;
-    shuffleMode = false; extraBottles = 0; levelEssence = 0; mixPoured = false; mixDone = false;
+    shuffleMode = false; extraBottles = 0; levelEssence = 0; mixPoured = false; mixDone = false; tutDoneId = null;
     cauldron.color = BREW; cauldron.glow = 0; cauldron.ripples = [];
     if (isFlower()) { state = null; views = []; G.shelves = []; startBox(); screen = "game"; return; }
     bst = null; bxv = []; bsel = null;
     state = E.makeState(level);
     views = level.bottles.map(newView);
     layoutBottles();
+    tutGift();
     views.forEach((v, k) => {
       syncVis(k);
       v.cork = state.corked[k] ? 1 : 0;
@@ -623,20 +626,54 @@
 
   // ---------- Booster'lar ----------
   const BOOSTERS = { undo: { coin: 200, ess: 2 }, shuffle: { coin: 400, ess: 3 }, bottle: { coin: 600, ess: 5 } };
+  // 14 Ara: booster'lar ayrı bölümlerde tanıtılır (6 geri al, 9 karıştır, 12 boş şişe; o bölümlerde başka yenilik yok).
+  // Açılana kadar düğme silik ve kilitli durur.
+  const BOOSTER_UNLOCK = { undo: 5, shuffle: 8, bottle: 11 };
+  const boosterOpen = (id) => levelIdx >= BOOSTER_UNLOCK[id];
+  // Yönlendirmeli tanıtım (14 Ara): açıldığı bölümde 3 hediye verilir ve oyuncu bir kez kullanır.
+  // Geri Al için önce bir hamle yapılır. Tanıtım bitene kadar şişelere dokunulamaz.
+  let tutDoneId = null, tutDoneAt = 0;
+  function tutId() {
+    if (!state || isFlower()) return null;
+    for (const id in BOOSTER_UNLOCK) if (levelIdx === BOOSTER_UNLOCK[id] && !progress.btut[id]) return id;
+    return null;
+  }
+  function tutWait() { // şu an dokunulması beklenen booster
+    const id = tutId();
+    if (!id || finale || winPanel) return null;
+    if (id === "undo" && !history.length) return null;
+    if (id === "shuffle" && shuffleMode) return null;
+    return id;
+  }
+  function tutFinish(id) {
+    if (tutId() !== id) return;
+    progress.btut[id] = true; save();
+    tutDoneId = id; tutDoneAt = time;
+  }
+  function tutGift() {
+    const id = tutId();
+    if (!id || progress.bgift[id]) return;
+    progress.bgift[id] = true;
+    progress.boosters[id] = (progress.boosters[id] || 0) + 3; save();
+  }
   const BOOSTER_FROM = 5, MAX_EXTRA = 2; // 6. bölümden itibaren (öğreticiden sonra); bölüm başına en fazla 2 ek şişe
   let shuffleMode = false, extraBottles = 0, levelEssence = 0;
   let mixPoured = false, mixDone = false, mixDoneAt = 0; // karışım şişesine ilk döküş / ilk karışım (büyücü yazıları için)
   const boostersOn = () => screen === "game" && level && !isFlower() && levelIdx >= BOOSTER_FROM;
   function useBooster(id) {
     if (finale || winPanel || !state) return;
+    if (!boosterOpen(id)) { Sound.nope(); showToast(T("boosterLocked", BOOSTER_UNLOCK[id] + 1)); return; }
+    const tw = tutWait();
+    if (tw && id !== tw) { Sound.nope(); showToast(T("btWait")); return; }
     if (id === "shuffle" && shuffleMode) { shuffleMode = false; Sound.deselect(); return; } // ikinci dokunuş: vazgeç
     if (views.some((v) => v.busy)) { Sound.nope(); return; }
     if (id === "undo" && !history.length) { showToast(T("noUndo")); Sound.nope(); return; }
     if (id === "bottle" && extraBottles >= MAX_EXTRA) { showToast(T("maxBottles")); Sound.nope(); return; }
     if ((progress.boosters[id] || 0) <= 0) { Sound.click(); overlay = { kind: "booster", id, t: 0 }; return; }
-    if (id === "undo") { progress.boosters.undo--; save(); undo(); }
-    else if (id === "bottle") { progress.boosters.bottle--; save(); extraBottles++; addEmptyBottle(); showToast(T("extraBottle")); }
-    else if (id === "shuffle") { shuffleMode = true; selected = -1; Sound.select(); showToast(T("shufflePick")); }
+    const inTut = tutId() === id;
+    if (id === "undo") { progress.boosters.undo--; save(); undo(); tutFinish("undo"); }
+    else if (id === "bottle") { progress.boosters.bottle--; save(); extraBottles++; addEmptyBottle(); if (!inTut) showToast(T("extraBottle")); tutFinish("bottle"); }
+    else if (id === "shuffle") { shuffleMode = true; selected = -1; Sound.select(); if (!inTut) showToast(T("shufflePick")); }
   }
   // Karıştır: şişedeki görünen birimlerin sırası karışır (sisli alttaki gizli birimler yerinde kalır).
   function shuffleBottle(i) {
@@ -645,6 +682,7 @@
     if (!ok) { shake(i); Sound.nope(); showToast(T("cantShuffle")); return; }
     shuffleMode = false;
     progress.boosters.shuffle--; save();
+    tutFinish("shuffle");
     history.push(E.cloneState(state));
     let mixed = top;
     for (let t = 0; t < 12 && mixed.join("") === top.join(""); t++) {
@@ -720,6 +758,20 @@
     const S = boosterSlots();
     for (const id of ["undo", "shuffle", "bottle"]) {
       const b = S[id], n = progress.boosters[id] || 0;
+      if (!boosterOpen(id)) { // kilitli: silik düğme + küçük kilit
+        ctx.save(); ctx.globalAlpha = 0.4;
+        glossyShape(circlePath(b.x, b.y, b.r), "#6d5a85", "#2e2240", Math.max(3, b.r * 0.16));
+        drawBoosterIcon(id, b.x, b.y, b.r);
+        ctx.restore();
+        drawSmallLock(b.x + b.r * 0.62, b.y - b.r * 0.62, b.r * 0.42);
+        continue;
+      }
+      if (tutWait() === id) { // tanıtımda üç düğmenin etrafında atan halka
+        const q = (time * 1.3) % 1;
+        ctx.save(); ctx.shadowColor = "rgba(255,220,120,0.9)"; ctx.shadowBlur = 10;
+        ctx.strokeStyle = `rgba(255,243,176,${1 - q})`; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (1.1 + 0.5 * q), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
       if (id === "shuffle" && shuffleMode) { // seçim bekleniyor: altın halka atar
         const q = (time * 1.6) % 1;
         ctx.strokeStyle = rgba(UI.goldLight, 0.9 * (1 - q)); ctx.lineWidth = 3;
@@ -732,6 +784,15 @@
       glossyShape(circlePath(bx, by, br), n > 0 ? "#FFE27A" : "#7fe07a", n > 0 ? "#EE9A1A" : "#2f9a3a", 2, 0.3);
       text(n > 0 ? String(n) : "+", bx, by + 1, Math.max(10, br * 1.25), n > 0 ? "#5a2a00" : "#ffffff");
     }
+  }
+  function drawSmallLock(x, y, r) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.strokeStyle = "#d9d2e6"; ctx.lineWidth = r * 0.24;
+    ctx.beginPath(); ctx.arc(0, -r * 0.18, r * 0.38, Math.PI, 0); ctx.stroke();
+    const g = ctx.createLinearGradient(0, -r * 0.1, 0, r * 0.7); g.addColorStop(0, "#ffd75a"); g.addColorStop(1, "#c98712");
+    ctx.fillStyle = g; ctx.strokeStyle = "#5a3200"; ctx.lineWidth = r * 0.1;
+    ctx.beginPath(); ctx.roundRect(-r * 0.6, -r * 0.12, r * 1.2, r * 0.85, r * 0.16); ctx.fill(); ctx.stroke();
+    ctx.restore();
   }
   function boosterHit(x, y) {
     if (!boostersOn() || finale || winPanel) return null;
@@ -775,6 +836,7 @@
     const v = views[i];
     if (v.busy) return;
     if (shuffleMode) { shuffleBottle(i); return; }
+    if (tutWait()) { shake(i); Sound.nope(); showToast(T("btWait")); return; } // tanıtım: önce booster'ı dene
     if (selected < 0) {
       if (state.b[i].length && !state.corked[i] && !state.lock[i] && !state.funnel[i]) { selected = i; Sound.select(); buzz(8); }
       else { shake(i); Sound.nope(); }
@@ -865,6 +927,8 @@
         if (res.mixed) { mixBottle(j, res); return; }
         syncVis(j);
         if (state.mix[j] && state.b[j].length >= state.caps[j]) { showToast(T("mixHalf")); shake(j); Sound.nope(); }
+        const tb = state.b[j];
+        if (!res.corkedNow && !state.mix[j] && state.big8 && tb.length === state.caps[j] && state.caps[j] === state.cap && tb.every((x) => x === tb[0]) && state.big8.indexOf(tb[0]) >= 0) showToast(T("bigOnly"));
         if (res.corkedNow) corkBottle(j);
         else checkWin();
         if (res.unlocked && res.unlocked.length) anim(380, null, () => res.unlocked.forEach(freeVine));
@@ -2037,6 +2101,7 @@
     }
     if (state.funnel[i] && !v.cork) drawFunnel(S, lipY);
     if (magic) drawMagicFlask(S, lipY, state.mix[i]);
+    if (state.caps[i] > state.cap && state.big8 && !state.corked[i]) drawBigBadge(S, lipY, state.big8[0]);
     const vineA = state.lock[i] ? 1 : v.vineA || 0;
     if (vineA > 0) drawVine(S, vineA, state.lock[i] || v.vineC, v);
     ctx.restore();
@@ -2091,6 +2156,18 @@
     };
     dot(-gap * 2, m.a); dot(0, m.b); dot(gap * 2, m.c);
     text("+", -gap, by + 1, r * 2, "#ffffff"); text("=", gap, by + 1, r * 2, "#ffffff");
+  }
+  // Büyük şişe rozeti (14 Ara): üstünde beklediği renk ve "8". Bu renk sadece büyük şişede tamamlanır.
+  function drawBigBadge(S, lipY, c) {
+    const bw = S.bw, bh = G.bh;
+    const r = Math.max(5, bw * 0.1), by = lipY - bh * 0.15 + Math.sin(time * 2.4) * bh * 0.008, bwid = r * 5.4;
+    ctx.fillStyle = "rgba(40,16,70,0.88)"; ctx.strokeStyle = UI.gold; ctx.lineWidth = Math.max(1.2, bw * 0.025);
+    ctx.beginPath(); ctx.roundRect(-bwid / 2, by - r * 1.45, bwid, r * 2.9, r * 1.45); ctx.fill(); ctx.stroke();
+    const dx = -bwid / 2 + r * 1.6;
+    ctx.fillStyle = POTION[c]; ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = Math.max(1, r * 0.22);
+    ctx.beginPath(); ctx.arc(dx, by, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.beginPath(); ctx.arc(dx - r * 0.3, by - r * 0.3, r * 0.3, 0, Math.PI * 2); ctx.fill();
+    text("×8", dx + r * 2.2, by + 1, r * 1.7, "#ffffff");
   }
   // Büyücünün gösterimi: balonun içinde küçük animasyon. a şişesi ve b şişesi sihirli şişeye dökülür,
   // yarı yarıya dolunca girdap gibi dönüp c olur. 3,4 sn'lik döngü.
@@ -2421,6 +2498,12 @@
       return history.length ? "tut3" : "tut1";
     }
     if (levelIdx === 1 && !progress.done[1] && history.length < 2) return "rule";
+    // 14 Ara: booster tanıtımı, booster'ların ilk göründüğü bölümde (6)
+    if (tutDoneId && levelIdx === BOOSTER_UNLOCK[tutDoneId] && time - tutDoneAt < 4.5) return "bt_" + tutDoneId + "_done";
+    const tid = tutId();
+    if (tid === "undo") return history.length ? "bt_undo2" : "bt_undo1";
+    if (tid === "shuffle") return shuffleMode ? "bt_shuffle2" : "bt_shuffle1";
+    if (tid === "bottle") return "bt_bottle1";
     if (level && level.mix && !isFlower()) { // karışım bölümleri: anlatım ilk karışıma kadar sürer
       if (level.intro === "mix" && !progress.done[levelIdx]) {
         if (mixDone) return time - mixDoneAt < 4 ? "mix3" : "";
@@ -3305,5 +3388,5 @@
   requestAnimationFrame(frame);
 
   // Test kolaylığı için (konsoldan): PotionSort.state()
-  window.PotionSort = { state: () => state, views: () => views, tap: tapBottle, start: startLevel, stuck: () => openOverlay("stuck"), hasMove: () => hasMove(), box: () => ({ bst, bxv, bsel }), tapBox: (i, k) => tapBox(i, k), levelList: () => { screen = "home"; overlay = { kind: "levels", t: 1, scroll: 9999 }; } };
+  window.PotionSort = { useBooster: (id) => useBooster(id), boosters: () => ({ ...progress.boosters, tut: { ...progress.btut } }), state: () => state, views: () => views, tap: tapBottle, start: startLevel, stuck: () => openOverlay("stuck"), hasMove: () => hasMove(), box: () => ({ bst, bxv, bsel }), tapBox: (i, k) => tapBox(i, k), levelList: () => { screen = "home"; overlay = { kind: "levels", t: 1, scroll: 9999 }; } };
 })();
