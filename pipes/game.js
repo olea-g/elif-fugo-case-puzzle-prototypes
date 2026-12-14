@@ -152,7 +152,11 @@
         if (!AC) return;
         ac = new AC(); master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
       }
-      if (ac.state === "suspended") ac.resume();
+      if (ac.state !== "running") {
+        ac.resume();
+        // 14 Ara: iPhone sesi ancak dokunuş içinde gerçekten bir ses başlatılınca açıyor; sessiz, çok kısa bir ses çal
+        try { const b = ac.createBuffer(1, 1, 22050), src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(0); } catch (e) {}
+      }
     }
     function tone(freq, dur, o) {
       if (!ac || muted) return;
@@ -225,9 +229,11 @@
     const N = (m) => 440 * Math.pow(2, (m - 69) / 12); // MIDI nota → frekans
     let gain = null, timer = null, next = 0, step = 0, started = false;
     const S = { bpm: 104, beats: 4, vol: 0.5, pluck: 0.065, pad: 0.012, bass: 0.075, bright: 4, bassBeat: 4, shaker: 0.025, chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], arp: [0, null, 2, 1, null, 2, 4, null], melody: [79, null, 76, null, 74, null, 76, null, null, null, 72, null, 74, null, null, null, 76, null, 72, null, 69, null, 72, null, null, null, 74, null, 72, null, null, null, 69, null, 72, null, 74, null, 76, null, 79, null, null, null, 76, null, null, null, 74, null, 72, null, 74, null, 76, null, 74, null, null, null, null, null, null, null] };
+    let hooked = false;
     function ensure() {
       const ac = Sound.ac;
       if (!ac) return null;
+      if (!hooked) { hooked = true; ac.addEventListener("statechange", () => update()); } // ses sonradan açılırsa müzik de başlasın
       if (!gain) { gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination); }
       return ac;
     }
@@ -261,6 +267,7 @@
       const ac = ensure();
       if (!ac) return;
       const spb = 60 / S.bpm / 2; // sekizlik süresi
+      if (next < ac.currentTime) next = ac.currentTime + 0.05; // ses bir süre kapalı kaldıysa birikmiş notları çalma
       while (next < ac.currentTime + 0.35) {
         const perBar = S.beats * 2, bar = Math.floor(step / perBar) % S.chords.length, k = step % perBar;
         const ch = S.chords[bar];
@@ -281,7 +288,7 @@
     function update() {
       const ac = ensure();
       if (!ac) return;
-      const want = on() && !document.hidden;
+      const want = on() && !document.hidden && ac.state === "running";
       gain.gain.cancelScheduledValues(ac.currentTime);
       gain.gain.setTargetAtTime(want ? S.vol : 0, ac.currentTime, 0.4);
       if (want && !timer) { if (!started) { next = ac.currentTime + 0.1; started = true; } else next = Math.max(next, ac.currentTime + 0.05); timer = setInterval(schedule, 90); schedule(); }
@@ -1833,6 +1840,8 @@
   function refreshLayer() { cv.style.display = "none"; void cv.offsetHeight; cv.style.display = "block"; resize(); }
   window.addEventListener("pageshow", refreshLayer);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshLayer(); setTimeout(refreshLayer, 400); } });
+  // 14 Ara: müzik ilk dokunuşta başlamıyordu (iPhone sesi parmak ekrandan kalkınca açıyor). Bu olaylarda da sesi aç.
+  for (const ev of ["pointerup", "touchend", "click", "keydown"]) window.addEventListener(ev, () => { Sound.unlock(); Music.update(); }, { passive: true });
   setTimeout(refreshLayer, 1500);
   setInterval(() => {
     const d = Math.min(window.devicePixelRatio || 1, 3), vv = window.visualViewport;
